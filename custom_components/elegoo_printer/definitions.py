@@ -145,10 +145,25 @@ def _get_canvas_tray(printer_data: PrinterData, index: int) -> AMSTray | None:
     return None
 
 
+def _loaded_canvas_tray(printer_data: PrinterData, index: int) -> AMSTray | None:
+    """Return the Canvas tray for a slot when it holds filament."""
+    tray = _get_canvas_tray(printer_data, index)
+    return tray if tray and tray.enabled else None
+
+
 def _get_slot_color(printer_data: PrinterData, index: int) -> str | None:
-    """Get hex color for a slot. Proxy color_map first, Canvas fallback."""
+    """
+    Get hex color for a slot.
+
+    A loaded Canvas tray is the truth for its slot. The file's color_map is
+    indexed by the slicer's filament number, not by tray, so it is only a
+    fallback for slots without a loaded tray (e.g. no Canvas).
+    """
     if not printer_data:
         return None
+    tray = _loaded_canvas_tray(printer_data, index)
+    if tray and tray.filament_color:
+        return tray.filament_color
     if printer_data.gcode_filament_data:
         for entry in printer_data.gcode_filament_data.color_map:
             if entry.get("t") == index:
@@ -160,9 +175,12 @@ def _get_slot_color(printer_data: PrinterData, index: int) -> str | None:
 
 
 def _get_slot_name(printer_data: PrinterData, index: int) -> str | None:
-    """Get filament name for a slot. Proxy names -> color_map -> Canvas."""
+    """Get filament name: loaded Canvas tray -> proxy names -> color_map -> Canvas."""
     if not printer_data:
         return None
+    tray = _loaded_canvas_tray(printer_data, index)
+    if tray and tray.filament_name:
+        return tray.filament_name
     if printer_data.gcode_filament_data:
         data = printer_data.gcode_filament_data
         if index < len(data.filament_names):
