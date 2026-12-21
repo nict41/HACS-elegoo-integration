@@ -24,6 +24,8 @@ from .definitions import (
 )
 from .entity import ElegooPrinterEntity
 from .sdcp.models.enums import PrinterType, ProtocolVersion
+from .spool_entities import spool_sensors
+from .spools import SpoolManager
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -113,6 +115,10 @@ async def async_setup_entry(
     ]
 
     async_add_entities(entities, update_before_add=True)
+
+    spools = getattr(entry.runtime_data, "spools", None)
+    if isinstance(spools, SpoolManager):
+        async_add_entities(spool_sensors(coordinator, spools))
 
 
 class ElegooPrinterSensor(ElegooPrinterEntity, SensorEntity):

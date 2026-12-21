@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
     from .api import ElegooPrinterApiClient
     from .coordinator import ElegooDataUpdateCoordinator
+    from .spools import SpoolManager
 
 
 class ElegooPrinterConfigEntry(ConfigEntry):
@@ -27,3 +28,5 @@ class ElegooPrinterData:
     api: ElegooPrinterApiClient
     coordinator: ElegooDataUpdateCoordinator
     integration: Integration
+    # Canvas printers only: estimated filament remaining per tray
+    spools: SpoolManager | None = None

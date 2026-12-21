@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Estimated filament remaining per Canvas tray, with no Spoolman or G-code proxy needed: `A1`-`A4 Remaining` sensors (grams), `A1`-`A4 New Spool` buttons, a `New Spool Weight` setting (default 1000 g) and a `Filament Usage Factor` setting. Each print is billed as it runs: the file's grams times the rise in percent complete, charged to the tray feeding at that moment. That covers stopped prints, auto-refill switching trays mid-print, and prints sent from any slicer. A tray that empties mid-print is set to 0 (and the grams it gave are kept as `used_at_last_runout`, for checking the usage factor). A tray that goes from empty to loaded is assumed to be a new spool and a notification says so. The new `elegoo_printer.set_spool_remaining` action sets a tray from a weighed spool. Data is saved in `.storage` and survives restarts. See [docs/SPOOL_TRACKING.md](docs/SPOOL_TRACKING.md).
+
 - Canvas (AMS) support for the Centauri Carbon (CC1): per-slot filament sensors, active tray, and filament colors, matching the existing CC2 support. Canvas presence is auto-detected during setup and stored per printer.
 - Per-slot filament usage sensors for the CC1 via the gcode capture proxy. The proxy URL is now configured in the WebSocket printer options, and works with or without a Canvas installed.
 - New FDM print states reported verbatim from the printer — auto leveling, resonance testing, preheating/homing/leveling completed, auto feeding, and filament unload states — with an explicit `unrecognized` fallback so unknown codes can no longer freeze the status sensor.

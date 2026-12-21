@@ -20,6 +20,8 @@ from custom_components.elegoo_printer.sdcp.models.enums import (
 )
 
 from .const import LOGGER
+from .spool_entities import spool_buttons
+from .spools import SpoolManager
 
 if TYPE_CHECKING:
     from custom_components.elegoo_printer.websocket.client import ElegooPrinterClient
@@ -38,6 +40,10 @@ async def async_setup_entry(
     """
     coordinator: ElegooDataUpdateCoordinator = config_entry.runtime_data.coordinator
     printer = coordinator.config_entry.runtime_data.api.printer
+
+    spools = getattr(config_entry.runtime_data, "spools", None)
+    if isinstance(spools, SpoolManager):
+        async_add_entities(spool_buttons(coordinator, spools))
 
     LOGGER.debug(f"Adding {len(PRINTER_FDM_BUTTONS)} button entities")
     for description in PRINTER_FDM_BUTTONS:

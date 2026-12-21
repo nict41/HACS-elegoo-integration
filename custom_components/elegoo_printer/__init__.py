@@ -42,6 +42,8 @@ from .const import (
 )
 from .coordinator import ElegooDataUpdateCoordinator
 from .data import ElegooPrinterData
+from .sdcp.models.enums import PrinterType
+from .spools import SpoolManager
 from .websocket.server import ElegooPrinterServer
 
 if TYPE_CHECKING:
@@ -204,6 +206,12 @@ async def async_setup_entry(
         integration=async_get_loaded_integration(hass, entry.domain),
         coordinator=coordinator,
     )
+
+    printer = client.printer
+    if printer.printer_type == PrinterType.FDM and printer.has_canvas:
+        spools = SpoolManager(hass, entry.entry_id, entry.title)
+        await spools.async_load()
+        entry.runtime_data.spools = spools
 
     # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
     try:
