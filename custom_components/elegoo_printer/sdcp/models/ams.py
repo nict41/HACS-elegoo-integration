@@ -55,9 +55,10 @@ class AMSTray:
         self.min_bed_temp: int = 0
         self.max_bed_temp: int = 0
 
-        # Status: 1 = filament present, 0 = empty
+        # Status: 0 = empty, 1 = filament loaded, 2 = loaded and feeding (the
+        # tray the printer is printing from). Both 1 and 2 mean a spool is in.
         self.status: int = data.get("status", 0)
-        self.enabled: bool = self.status == 1
+        self.enabled: bool = self.status in (1, 2)
 
         # Canvas doesn't report these fields, set defaults
         self.from_source: str = "canvas"
