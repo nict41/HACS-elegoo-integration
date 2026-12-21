@@ -20,6 +20,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- During a print, the `A1`-`A4 Color` and `Name` sensors took the print file's filament list ahead of the Canvas, but that list is numbered by the slicer's filament, not by tray. A print whose filament 0 was black relabelled a loaded yellow tray A1 as black "PLA" until the next print. A loaded Canvas tray now always reports its own colour and name; the file's list is only used for slots without a loaded tray.
+
 - A Canvas tray that is feeding filament reports status 2, which was read as empty. Its `enabled` attribute showed false while printing, and the spool tracker took the start of each print as that tray running out (setting it to 0 g) and the end of each print as a new spool being loaded. Status 2 now counts as loaded.
 
 - CC2 print status no longer shows `printing` on an idle printer after homing or leveling outside a print. The printer keeps reporting the last homing/leveling sub-status once it returns to idle, and those sub-states were mapped to `printing`/`leveling` regardless of the machine status, so the sensor stayed stuck until the next real print and blocked automations waiting for idle (auto power-off). They now only count while the machine status is printing.

@@ -108,13 +108,26 @@ def _make_canvas_status() -> AMSStatus:
 
 
 class TestGetSlotColor:
-    """Color uses proxy color_map first, Canvas tray fallback."""
+    """Color uses a loaded Canvas tray first, then the file's color_map."""
 
-    def test_proxy_color_map_takes_priority(self) -> None:
+    def test_loaded_canvas_tray_takes_priority(self) -> None:
+        # color_map is keyed by slicer filament, not tray: a print whose
+        # filament 0 is white must not relabel a loaded tray A1.
         pd = _make_printer_data(
             filament_data=PROXY_FILAMENT,
             ams_status=_make_canvas_status(),
         )
+        assert _get_slot_color(pd, 0) == "#CCCCCC"
+
+    def test_color_map_used_for_slot_without_loaded_tray(self) -> None:
+        pd = _make_printer_data(
+            filament_data=PROXY_FILAMENT,
+            ams_status=_make_canvas_status(),
+        )
+        assert _get_slot_color(pd, 3) == "#17656B"
+
+    def test_proxy_color_map_without_canvas(self) -> None:
+        pd = _make_printer_data(filament_data=PROXY_FILAMENT)
         assert _get_slot_color(pd, 0) == "#FFFFFF"
 
     def test_falls_back_to_canvas_when_no_proxy(self) -> None:
@@ -137,14 +150,21 @@ class TestGetSlotColor:
 
 
 class TestGetSlotName:
-    """Name resolves: proxy filament_names -> color_map name -> Canvas."""
+    """Name: loaded Canvas tray -> proxy filament_names -> color_map -> Canvas."""
 
-    def test_proxy_filament_names_takes_priority(self) -> None:
+    def test_loaded_canvas_tray_takes_priority(self) -> None:
         pd = _make_printer_data(
             filament_data=PROXY_FILAMENT,
             ams_status=_make_canvas_status(),
         )
-        assert _get_slot_name(pd, 0) == "ElegooPLA-Basic-White"
+        assert _get_slot_name(pd, 0) == "Canvas-White"
+
+    def test_proxy_filament_names_for_slot_without_loaded_tray(self) -> None:
+        pd = _make_printer_data(
+            filament_data=PROXY_FILAMENT,
+            ams_status=_make_canvas_status(),
+        )
+        assert _get_slot_name(pd, 3) == "ElegooPLA-Metallic-Blue"
 
     def test_falls_back_to_color_map_name(self) -> None:
         data = FileFilamentData(
