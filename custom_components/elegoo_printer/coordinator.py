@@ -15,6 +15,7 @@ from custom_components.elegoo_printer.sdcp.exceptions import (
     ElegooPrinterNotConnectedError,
     ElegooPrinterTimeoutError,
 )
+from custom_components.elegoo_printer.spools import SpoolManager
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -102,6 +103,7 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
                     self._last_canvas_check = now
 
             self._replay_cc2_print_status_transitions()
+            self._track_spools(self.data)
 
             self.online = True
             if self.update_interval != timedelta(seconds=2):
@@ -158,8 +160,15 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
         original_status = api.printer_data.status
         for status_snapshot in pending:
             api.printer_data.status = status_snapshot
+            self._track_spools(api.printer_data)
             self.async_set_updated_data(api.printer_data)
         api.printer_data.status = original_status
+
+    def _track_spools(self, printer_data: Any) -> None:
+        """Feed a status snapshot to the Canvas spool tracker, if any."""
+        spools = getattr(self.config_entry.runtime_data, "spools", None)
+        if isinstance(spools, SpoolManager) and printer_data is not None:
+            spools.process(printer_data)
 
     def generate_unique_id(self, key: str) -> str:
         """

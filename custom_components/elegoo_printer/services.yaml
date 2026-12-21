@@ -16,3 +16,37 @@ update_ip:
       required: true
       selector:
         text:
+
+set_spool_remaining:
+  name: Set spool remaining
+  description: >-
+    Set how much filament is left on the spool in a Canvas tray, for example
+    after weighing it. Usage from later prints is subtracted from this.
+  target:
+    entity:
+      integration: elegoo_printer
+      domain: sensor
+  fields:
+    remaining:
+      name: Remaining
+      description: Filament left on the spool, in grams (not counting the empty spool).
+      required: true
+      example: 650
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 1
+          unit_of_measurement: g
+          mode: box
+    spool_weight:
+      name: Spool weight
+      description: Filament on the spool when it was new, in grams. Optional.
+      example: 1000
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 1
+          unit_of_measurement: g
+          mode: box

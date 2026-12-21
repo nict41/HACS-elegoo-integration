@@ -10,6 +10,8 @@ from custom_components.elegoo_printer.sdcp.models.enums import PrinterType
 from .coordinator import ElegooDataUpdateCoordinator
 from .definitions import PRINTER_NUMBER_TYPES, ElegooPrinterNumberEntityDescription
 from .entity import ElegooPrinterEntity
+from .spool_entities import spool_numbers
+from .spools import SpoolManager
 
 
 async def async_setup_entry(
@@ -29,6 +31,10 @@ async def async_setup_entry(
 
     if entities:
         async_add_entities(entities, update_before_add=True)
+
+    spools = getattr(config_entry.runtime_data, "spools", None)
+    if isinstance(spools, SpoolManager):
+        async_add_entities(spool_numbers(coordinator, spools))
 
 
 class ElegooNumber(ElegooPrinterEntity, NumberEntity):
