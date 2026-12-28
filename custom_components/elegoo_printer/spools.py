@@ -37,6 +37,10 @@ def tracker_input_from(printer_data: PrinterData) -> TrackerInput:
             ElegooPrintStatus.STOPPING,
         )
         data.job_active = print_status in _FDM_ACTIVE_STATUSES
+        data.job_paused = print_status in (
+            ElegooPrintStatus.PAUSING,
+            ElegooPrintStatus.PAUSED,
+        )
         data.filename = info.filename
         task_id = info.task_id
         # The client's fallback id hashes the filename with Python's hash(),
