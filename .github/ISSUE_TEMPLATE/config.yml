@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Problem that also happens with the original integration
+    url: https://github.com/danielcherubini/elegoo-homeassistant/issues
+    about: Please report it upstream, so everyone gets the fix.
+  - name: Problem with the dashboard card
+    url: https://github.com/nict41/HACS-Elegoo-Card/issues
+    about: The Elegoo Printer Card has its own repository.

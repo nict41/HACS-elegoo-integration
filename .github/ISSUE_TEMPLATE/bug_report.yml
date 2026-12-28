@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in the integration does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please [search the existing issues](https://github.com/nict41/HACS-elegoo-integration/issues?q=is%3Aissue) and update to the latest release first.
+        
+        If the problem also happens with the original integration, report it [upstream](https://github.com/danielcherubini/elegoo-homeassistant/issues) instead.
+
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      description: Shown under **Settings > Devices & services > Elegoo Printer**.
+      placeholder: "2.12.3.9"
+    validations:
+      required: true
+
+  - type: input
+    id: printer
+    attributes:
+      label: Printer model and firmware version
+      placeholder: "Centauri Carbon 2"
+    validations:
+      required: true
+
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.3"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened, and what did you expect?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug log
+      description: Turn on [debug logging](https://www.home-assistant.io/docs/configuration/troubleshooting/#debug-logs-and-diagnostics) for the integration, repeat the problem, then paste the log. Remove access codes and addresses first.
+      render: text
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: Download it from the integration's page in Home Assistant and drag it here. Check it for anything private first.

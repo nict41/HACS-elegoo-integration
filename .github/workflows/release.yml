@@ -103,8 +103,13 @@ jobs:
               --jq '.body')
           fi
 
-          # Save to file to preserve formatting
-          echo "$NOTES" > release_notes.md
+          # This version's section of the changelog comes first, then the
+          # generated list of pull requests.
+          awk -v v="${{ steps.versions.outputs.manifest }}" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on' CHANGELOG.md > release_notes.md
+          echo "$NOTES" >> release_notes.md
           echo "notes_file=release_notes.md" >> $GITHUB_OUTPUT
 
       - name: Create Release
