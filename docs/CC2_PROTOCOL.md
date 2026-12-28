@@ -2471,7 +2471,7 @@ Use this checklist when implementing CC2 support:
 
 ### Official Sources
 - [elegoo-link](https://github.com/ELEGOO-3D/elegoo-link) - **Official C++ SDK** (v1.3.6). Primary source for protocol details. Implements discovery, MQTT, HTTP upload/download, and all printer commands. Used internally by ElegooSlicer.
-- [CentauriCarbon](https://github.com/ELEGOO-3D/CentauriCarbon) - Open-source Klipper firmware components (file management, OTA, hardware drivers). Network services (HTTP, MQTT, camera) are proprietary and not included.
+- CentauriCarbon (`ELEGOO-3D/CentauriCarbon`, no longer public) - Open-source Klipper firmware components (file management, OTA, hardware drivers). Network services (HTTP, MQTT, camera) are proprietary and not included.
 - [ElegooSlicer](https://github.com/ELEGOO-3D/ElegooSlicer) - Official slicer application (uses elegoo-link SDK)
 - [elegoo-fdm-web](https://github.com/ELEGOO-3D/elegoo-fdm-web) - Web interface releases
 
@@ -2485,7 +2485,7 @@ Protocol documentation in this document is derived from two complementary approa
 
 **Primary source — elegoo-link SDK source code:**
 1. **[elegoo-link](https://github.com/ELEGOO-3D/elegoo-link) v1.3.6** — Elegoo's official C++ SDK. Method codes, message formats, error codes, auth modes, connection flow, upload/download protocol, discovery, and state machine are all from this source.
-2. **[CentauriCarbon](https://github.com/ELEGOO-3D/CentauriCarbon)**
+2. **CentauriCarbon (`ELEGOO-3D/CentauriCarbon`, no longer public)**
    — Open-source Klipper firmware (internal status objects, IPC
    protocol, G-code storage at `/opt/usr/gcode`, hardware
    drivers). Network-facing code (HTTP upload handler, MQTT

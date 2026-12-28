@@ -11,8 +11,8 @@ This guide covers setting up a development environment to contribute to or test 
 ## Quick Start (Linux/macOS)
 
 ```bash
-git clone https://github.com/danielcherubini/elegoo-homeassistant.git
-cd elegoo-homeassistant
+git clone https://github.com/nict41/HACS-elegoo-integration.git
+cd HACS-elegoo-integration
 make setup
 make test    # Run tests
 make start   # Start Home Assistant dev server
@@ -29,8 +29,8 @@ make start   # Start Home Assistant dev server
 
 2. **Clone and setup:**
    ```bash
-   git clone https://github.com/danielcherubini/elegoo-homeassistant.git
-   cd elegoo-homeassistant
+   git clone https://github.com/nict41/HACS-elegoo-integration.git
+   cd HACS-elegoo-integration
    make setup
    ```
 
@@ -81,7 +81,7 @@ Use a short path to avoid path length issues:
 
 ```powershell
 cd C:\
-git clone https://github.com/danielcherubini/elegoo-homeassistant.git elegoo
+git clone https://github.com/nict41/HACS-elegoo-integration.git elegoo
 cd elegoo
 uv sync --all-groups
 ```
@@ -263,5 +263,6 @@ Docker requires hardware virtualization. If you can't enable it in BIOS (e.g., d
 
 ## Getting Help
 
-- [Open an issue](https://github.com/danielcherubini/elegoo-homeassistant/issues) for bugs or feature requests
-- [Join discussions](https://github.com/danielcherubini/elegoo-homeassistant/discussions) for questions and community support
+- [Open an issue](https://github.com/nict41/HACS-elegoo-integration/issues) for problems with this fork
+- Problems that also happen on the original project belong in the [upstream issues](https://github.com/danielcherubini/elegoo-homeassistant/issues)
+- [Upstream discussions](https://github.com/danielcherubini/elegoo-homeassistant/discussions) for questions and community support
