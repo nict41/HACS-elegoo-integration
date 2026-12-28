@@ -77,3 +77,15 @@ def test_grams_from_another_file_are_ignored() -> None:
         _printer_data(ElegooPrintStatus.PRINTING, grams_file="other.gcode")
     )
     assert data.total_grams is None
+
+
+def test_pausing_and_paused_are_passed_on() -> None:
+    """The tracker needs to know about pauses to confirm a run-out."""
+    for status, paused in (
+        (ElegooPrintStatus.PAUSING, True),
+        (ElegooPrintStatus.PAUSED, True),
+        (ElegooPrintStatus.PRINTING, False),
+    ):
+        data = tracker_input_from(_printer_data(status))
+        assert data.job_active
+        assert data.job_paused is paused

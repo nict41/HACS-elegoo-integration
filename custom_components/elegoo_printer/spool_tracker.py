@@ -18,12 +18,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from time import monotonic
 from typing import Any
 
 TRAY_COUNT = 4
 DEFAULT_SPOOL_WEIGHT = 1000.0
 DEFAULT_USAGE_FACTOR = 1.0
 STORAGE_VERSION = 1
+# The printer can report the feeding tray empty for about 30 s mid-print while it
+# carries on printing from it. Wait this long before calling that a run-out.
+EMPTY_GRACE_SECONDS = 180.0
 
 
 @dataclass
@@ -36,6 +40,8 @@ class TrackerInput:
     job_complete: bool = False
     # True once the printer reports the job as stopped or cancelled.
     job_stopped: bool = False
+    # True while the printer is pausing or paused, as it is at a real run-out.
+    job_paused: bool = False
     job_key: str | None = None
     filename: str | None = None
     percent: float | None = None
@@ -139,6 +145,10 @@ class SpoolTracker:
         self.job = JobState()
         self.new_spool_weight: float = DEFAULT_SPOOL_WEIGHT
         self.usage_factor: float = DEFAULT_USAGE_FACTOR
+        # Tray last seen feeding; the printer can stop naming it for a moment.
+        self._feeding: int | None = None
+        # 0-based tray -> when it was first reported empty while feeding
+        self._empty_since: dict[int, float] = {}
 
     # --- persistence -------------------------------------------------------
 
@@ -192,21 +202,47 @@ class SpoolTracker:
 
     # --- status updates ----------------------------------------------------
 
-    def update(self, data: TrackerInput) -> TrackerEvents:
-        """Apply one status snapshot. Returns what changed."""
+    def update(self, data: TrackerInput, now: float | None = None) -> TrackerEvents:
+        """
+        Apply one status snapshot. Returns what changed.
+
+        ``now`` is a monotonic time in seconds, passed in by tests.
+        """
         events = TrackerEvents()
-        self._update_trays(data, events)
+        if not data.job_active:
+            self._feeding = None
+        elif data.active_tray is not None:
+            self._feeding = data.active_tray
+        self._update_trays(data, events, monotonic() if now is None else now)
         self._update_job(data, events)
         return events
 
-    def _update_trays(self, data: TrackerInput, events: TrackerEvents) -> None:
+    def _is_empty_blip(self, tray: int, data: TrackerInput, now: float) -> bool:
+        """
+        Whether an empty report for a tray may still be a sensor blip.
+
+        At a real run-out the printer pauses, or moves on to another tray. While
+        it keeps printing from the same tray, hold off for a short time.
+        """
+        if not data.job_active or data.job_paused or tray != self._feeding:
+            return False
+        since = self._empty_since.setdefault(tray, now)
+        return now - since < EMPTY_GRACE_SECONDS
+
+    def _update_trays(
+        self, data: TrackerInput, events: TrackerEvents, now: float
+    ) -> None:
         for tray, loaded in data.trays_loaded.items():
             if not 0 <= tray < TRAY_COUNT:
                 continue
             state = self.trays[tray]
             previous = state.loaded
             if previous == loaded:
+                self._empty_since.pop(tray, None)
                 continue
+            if previous is True and self._is_empty_blip(tray, data, now):
+                continue
+            self._empty_since.pop(tray, None)
             state.loaded = loaded
             events.changed = True
             if previous is False and loaded:

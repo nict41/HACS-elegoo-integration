@@ -34,6 +34,9 @@ seconds of printing to the old tray.
 - **Empty tray loaded:** assumed to be a new spool of New Spool Weight, and a
   notification says so. If it is a part-used spool, set its weight (below).
 - **Tray empties mid-print:** the spool ran out, so the tray is set to 0. The
+  tray that is feeding only counts as empty once the printer pauses, switches
+  tray, or keeps reporting it empty for 3 minutes, because the printer can
+  report it empty for a few seconds while still printing from it. The
   grams it gave since it was loaded are kept in the `used_at_last_runout`
   attribute.
 - **Spool taken out between prints:** the remaining amount is kept.
