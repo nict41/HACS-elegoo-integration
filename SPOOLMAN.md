@@ -1,24 +1,41 @@
-# Spoolman Integration
+# Spoolman integration
 
-Track filament usage per spool by pushing data from this integration into [Spoolman](https://github.com/Donkie/Spoolman) via its REST API and the [Spoolman Home Assistant](https://github.com/Disane87/spoolman-homeassistant) integration.
+Record the filament each print uses in [Spoolman](https://github.com/Donkie/Spoolman),
+using this integration, a few Home Assistant automations and the
+[Spoolman integration](https://github.com/Disane87/spoolman-homeassistant).
 
-There are three approaches depending on your printer and firmware:
+> [!TIP]
+> If you only want to know how much is left on each Canvas spool, use the built-in
+> [Canvas spool tracking](docs/SPOOL_TRACKING.md) instead. It needs none of this.
 
-| Printer | Firmware | Method | Per-Slot | Live Tracking |
-|---------|----------|--------|----------|---------------|
-| Centauri Carbon 2 | Stock | [Automated via gcode capture proxy](#centauri-carbon--centauri-carbon-2--automated-per-slot-tracking) | Yes (4 Canvas slots) | No (on complete) |
-| Centauri Carbon | OpenCentauri | [Total Extrusion sensor](#centauri-carbon-with-opencentauri-firmware) | No (single spool) | Yes (every 100mm) |
-| Centauri Carbon | Stock | [Filename template workaround](#centauri-carbon--stock-firmware-filename-workaround-no-proxy-single-filament-print) | No (single spool) | No (on complete) |
+## Choose a method
 
-All approaches require:
+| Printer | Firmware | Method | Counts | Updates |
+|---|---|---|---|---|
+| Centauri Carbon 2 | Stock | [G-code capture proxy](#automated-per-slot-tracking) | Each of the four Canvas slots | When the print finishes |
+| Centauri Carbon | Stock | [G-code capture proxy](#automated-per-slot-tracking) | Each of the four Canvas slots | When the print finishes |
+| Centauri Carbon | Stock | [Filename template](#centauri-carbon--stock-firmware-filename-workaround-no-proxy-single-filament-print), without the proxy | One spool | When the print finishes |
+| Centauri Carbon | OpenCentauri | [Total Extrusion sensor](#centauri-carbon-with-opencentauri-firmware) | One spool | Every 100 mm of filament |
 
-* [Spoolman Home Assistant](https://github.com/Disane87/spoolman-homeassistant) integration installed and configured
-* Spoolman filament `name` values that match the filament preset names in ElegooSlicer
-* A `rest_command` in `configuration.yaml` for the CC2/CC1 automations to query the Spoolman API (see [prerequisites](#prerequisites) below)
+Every method needs:
+
+- a Spoolman server, and the
+  [Spoolman integration](https://github.com/Disane87/spoolman-homeassistant) in Home
+  Assistant
+
+The proxy and filename methods also need:
+
+- filament names in Spoolman that match the preset names in ElegooSlicer exactly
+- a `rest_command` that looks spools up by name (see [Prerequisites](#prerequisites))
+
+In the examples, **CC1** means the Centauri Carbon and **CC2** the Centauri Carbon 2.
+Replace the entity IDs with your own.
 
 ---
 
-## Centauri Carbon & Centauri Carbon 2 — Automated Per-Slot Tracking
+## Automated per-slot tracking
+
+This works with the Centauri Carbon and the Centauri Carbon 2.
 
 ### Architecture
 
@@ -49,7 +66,7 @@ flowchart LR
 
 Uses the [elegoo-printer-proxy](https://github.com/lantern-eight/elegoo-printer-proxy) to capture per-slot filament data from each uploaded gcode file. The proxy parses `; filament used [g]` and `; filament_settings_id` from the gcode to determine how much each Canvas slot uses and what filament is loaded.
 
-The integration exposes this data as sensors when the proxy URL is configured (Settings → Integrations → Elegoo → Configure):
+The integration exposes this data as sensors when the proxy URL is configured (**Settings → Devices & services → Elegoo Printer → Configure**):
 
 > **This chain applies to both printers.** Examples below use the CC2's
 > entity ids; for a Centauri Carbon (CC1), substitute `centauri_carbon_`
@@ -99,7 +116,7 @@ rest_command:
 
 ### Required helper
 
-Create in Settings → Devices & Services → Helpers:
+Create this under **Settings → Devices & services → Helpers**:
 
 * **Cached CC2 Slot Data** — Input Text (`input_text.centauri_carbon_2_cached_slot_data`) with max length 255
 
@@ -432,7 +449,7 @@ actions:
 
 > **If you run the gcode capture proxy, skip this section** — the CC1
 > gets full per-slot tracking through the same chain as the CC2, [documented
-> above](#centauri-carbon--centauri-carbon-2--automated-per-slot-tracking).
+> above](#automated-per-slot-tracking).
 
 For the Centauri Carbon on stock firmware without the capture proxy, there is no per-slot data source and no Total Extrusion sensor. This workaround embeds the filament name and planned weight into the filename using ElegooSlicer template variables, then parses them on print complete. It tracks a single filament per print (no per-slot breakdown). Works for CC1's without a canvas, or single filament print.
 
@@ -545,7 +562,7 @@ The Total Filament Used sensor is available on the Centauri Carbon with the [Ope
 
 When using the Centauri Carbon, install OpenCentauri firmware first. Only the patched version is required. If you already had this integration installed before installing OpenCentauri, remove and re-add your printer so the Total Filament Used sensor is made available.
 
-> **Note:** The automations below use manual spool ID selection. They have not been tested with the Centauri Carbon 2 and filament change is not automated. For the CC2, consider using the [automated per-slot tracking](#centauri-carbon--centauri-carbon-2--automated-per-slot-tracking) instead.
+> **Note:** The automations below use manual spool ID selection. They have not been tested with the Centauri Carbon 2 and filament change is not automated. For the CC2, consider using the [automated per-slot tracking](#automated-per-slot-tracking) instead.
 
 ### Required helpers
 
@@ -777,7 +794,7 @@ actions:
 mode: single
 ```
 
-To make for a more complex message with actions, I recommend using this [Notification Blueprint](https://github.com/MB901/t-house-blueprints/blob/main/notifications.yaml). With it you can allow the user perform an action right from the message.
+To let people act from the notification itself, try this [notification blueprint](https://github.com/MB901/t-house-blueprints/blob/main/notifications.yaml).
 
 ### Automation: Resume Printing on Spool ID Change
 
@@ -808,7 +825,7 @@ mode: single
 
 ## Dashboard Display
 
-A nice way to list your available spools (requires the [auto-entities](https://github.com/thomasloven/lovelace-auto-entities) and the [entity-progress-card](https://github.com/francois-le-ko4la/lovelace-entity-progress-card/)):
+This lists your available spools. It needs the [auto-entities](https://github.com/thomasloven/lovelace-auto-entities) and [entity-progress-card](https://github.com/francois-le-ko4la/lovelace-entity-progress-card/) cards:
 
 ```yaml
 type: custom:auto-entities
@@ -871,7 +888,8 @@ card:
   square: false
 card_param: cards
 ```
-- Preview:
-<img width="583" height="350" alt="image" src="https://github.com/user-attachments/assets/1a1f181b-2eaf-49f8-8fb1-375943306fae" />
+The result:
 
-* For more examples / ideas checkout [Display Example](https://github.com/Disane87/spoolman-homeassistant?tab=readme-ov-file#spool-display-example)
+<img width="583" height="350" alt="A dashboard list of spools, each with its name, remaining grams and a bar showing how much has been used" src="https://github.com/user-attachments/assets/1a1f181b-2eaf-49f8-8fb1-375943306fae" />
+
+The Spoolman integration's documentation has another [display example](https://github.com/Disane87/spoolman-homeassistant?tab=readme-ov-file#spool-display-example)
