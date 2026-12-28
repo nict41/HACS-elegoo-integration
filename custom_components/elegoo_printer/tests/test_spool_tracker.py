@@ -199,7 +199,7 @@ def test_unknown_tray_is_not_billed() -> None:
     assert tracker.trays[0].remaining == pytest.approx(40)
 
 
-def _printing(  # noqa: PLR0913
+def _printing(
     percent: float,
     *,
     loaded: bool,
