@@ -1,18 +1,16 @@
 # Elegoo Printers for Home Assistant
 
-> ## Credits — this is a private copy, not the original project
+> ## Credits: this is a personal fork, not the original project
 >
-> **All of the work here is by [Daniel Cherubini (@danielcherubini)](https://github.com/danielcherubini)
+> **Almost all of the work here is by [Daniel Cherubini (@danielcherubini)](https://github.com/danielcherubini)
 > and the contributors to [danielcherubini/elegoo-homeassistant](https://github.com/danielcherubini/elegoo-homeassistant).**
-> That is the upstream project, the one you should star, watch and install
-> from. Please send bug reports and feature requests there, not here.
+> That is the upstream project, and the one most people should star, watch
+> and install.
 >
-> This repository is a personal copy of upstream **v2.12.2**, maintained by
+> This repository is a fork of upstream **v2.12.2**, maintained by
 > [@nict41](https://github.com/nict41), with the full upstream git history
-> preserved. It carries a small set of local changes, all for the Centauri
-> Carbon 2 (CC2) chamber camera. It exists only so those changes can be run
-> before they are available upstream, and it is not intended for general use
-> or redistribution.
+> preserved. It adds changes for the Centauri Carbon 2 (CC2) chamber camera
+> and [filament tracking for each Canvas tray](#local-changes-canvas-spool-tracking).
 >
 > Licensed under the MIT License, © 2019–2026 Daniel Cherubini
 > (see [LICENSE](LICENSE)). The upstream `LICENSE` and copyright notice are
@@ -22,9 +20,10 @@
 > |---|---|
 > | Upstream project | <https://github.com/danielcherubini/elegoo-homeassistant> |
 > | Forked at | `v2.12.2` (commit `67b2b59`) |
-> | This version | `2.12.3.1` |
-> | Maintained by | [@nict41](https://github.com/nict41) (this copy only) |
-> | Local changes | CC2 chamber camera ([details](#local-changes-cc2-chamber-camera)) |
+> | Fork versions | `2.12.3.x`, listed under [Releases](https://github.com/nict41/HACS-elegoo-integration/releases) |
+> | Maintained by | [@nict41](https://github.com/nict41) (this fork only) |
+> | Problems with this fork | [Open an issue here](https://github.com/nict41/HACS-elegoo-integration/issues) |
+> | Problems that also happen on upstream | [Report them upstream](https://github.com/danielcherubini/elegoo-homeassistant/issues) |
 >
 > ### Local changes: CC2 chamber camera
 >
@@ -62,15 +61,21 @@
 > See `custom_components/elegoo_printer/camera.py`,
 > `custom_components/elegoo_printer/cc2/frame_hub.py` and
 > [CHANGELOG.md](CHANGELOG.md).
+>
+> ### Local changes: Canvas spool tracking
+>
+> Estimates the grams of filament left on the spool in each Canvas tray, with
+> no Spoolman or G-code proxy needed. It covers stopped prints and auto-refill
+> switching trays mid-print, and works with any slicer. See
+> [docs/SPOOL_TRACKING.md](docs/SPOOL_TRACKING.md).
 
-
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
-![GitHub stars](https://img.shields.io/github/stars/danielcherubini/elegoo-homeassistant)
-![GitHub issues](https://img.shields.io/github/issues/danielcherubini/elegoo-homeassistant)
+[![HACS custom repository](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![Latest release](https://img.shields.io/github/v/release/nict41/HACS-elegoo-integration)](https://github.com/nict41/HACS-elegoo-integration/releases)
+[![Licence](https://img.shields.io/github/license/nict41/HACS-elegoo-integration)](LICENSE)
 
 Bring your Elegoo 3D printers into Home Assistant! This integration allows you to monitor status, view live print thumbnails, and control your printers directly from your smart home dashboard.
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=danielcherubini&repository=elegoo-homeassistant&category=Integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nict41&repository=HACS-elegoo-integration&category=Integration)
 
 <img width="1000" height="auto" alt="image" src="https://github.com/user-attachments/assets/d2010a5d-d9f2-473c-8c6c-60e64bb43f97" />
 
@@ -96,6 +101,7 @@ Bring your Elegoo 3D printers into Home Assistant! This integration allows you t
 - **Print Thumbnails:** See an image of what you are currently printing directly in Home Assistant.
 - **Direct Printer Control:** Stop and pause prints, control temperatures, and adjust speeds.
 - **Local Proxy Server:** An optional built-in proxy to bypass printer connection limits.
+- **Canvas Spool Tracking (this fork):** Estimates the filament left in each Canvas tray.
 - **Automation Blueprints:** Includes a ready-to-use blueprint for print progress notifications.
 
 ---
@@ -185,11 +191,15 @@ See [CC2 Protocol Documentation](docs/CC2_PROTOCOL.md) for technical details.
 
 ## ⚙️ Installation
 
-The recommended way to install this integration is through the [Home Assistant Community Store (HACS)](https://hacs.xyz/).
+This fork is not in the HACS default store, so add it to [HACS](https://hacs.xyz/) as a custom repository:
 
-1. In HACS, go to **Integrations** and click the **"+"** button.
-2. Search for **"Elegoo Printers"** and select it.
-3. Click **"Download"** and **restart Home Assistant**.
+1. In HACS, open the **⋮** menu and choose **Custom repositories**.
+2. Add `https://github.com/nict41/HACS-elegoo-integration` with type **Integration**.
+3. Find **Elegoo Printer** in the list, click **Download** and **restart Home Assistant**.
+
+**Fork or upstream, not both:** they use the same integration domain (`elegoo_printer`) and the same folder, so only one can be installed at a time. If upstream is already installed through HACS, remove its download there before downloading this one.
+
+To install the original project instead, follow the [upstream instructions](https://github.com/danielcherubini/elegoo-homeassistant#readme).
 
 ---
 
@@ -228,12 +238,17 @@ When a printer's IP changes (e.g. via DHCP), there is no need to delete and re-a
 - On a **still-connected (LOADED) entry** the reload effectively runs twice — once triggered by the data change and once explicitly. Home Assistant serializes both, but that means a **second full teardown/reconnect** of the printer connection. On an entry whose printer is unreachable at the old IP (the common DHCP-move case) it is exactly **one reload**.
 - If the printer is **unreachable at the new address**, the entry ends in `SETUP_ERROR` / `SETUP_RETRY` and the service reports failure in its response. **Check the response (or the logs) before assuming success.**
 
+### `set_spool_remaining`
+Sets how many grams of filament are left on the spool in a Canvas tray, for example after weighing it. See [Setting a spool from its weight](docs/SPOOL_TRACKING.md#setting-a-spool-from-its-weight).
+
 ---
 
 ## 📊 Entities
 The integration provides a comprehensive set of entities including **Live Camera**, **Print Thumbnails**, **Control Buttons** (Stop/Pause/Resume), and a full suite of **Sensors** (Progress, Temps, Layers, Z-Height, etc.).
 
 **Filament / Canvas A1–A4 sensors (CC1 and CC2):** Gcode file-detail and optional proxy sensors are created at setup time (proxy extras are only added when a proxy URL is configured). They stay **available** between prints; when there is no current job data they report **unknown** rather than becoming **unavailable**, so automations and history are not disrupted each time a print ends.
+
+**Canvas spool tracking:** printers with a Canvas also get remaining-filament sensors and New Spool buttons for each tray, plus settings for new spool weight and usage factor. See [docs/SPOOL_TRACKING.md](docs/SPOOL_TRACKING.md).
 
 ## 🤖 Automation Blueprints
 Includes a blueprint for mobile notifications. [Import it here.](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_printer_progress.yaml)
@@ -251,7 +266,7 @@ or a filename-template workaround for CC1 on stock firmware. See
 
 ## ❤️ Contributing
 
-If you've tested a new model not mentioned here, or if you've found a way to improve MQTT support, please [open an issue](https://github.com/danielcherubini/elegoo-homeassistant/issues) or a PR!
+If you've tested a new model not mentioned here, or if you've found a way to improve MQTT support, please [open an issue](https://github.com/danielcherubini/elegoo-homeassistant/issues) or a PR on the upstream project, so everyone benefits. For the CC2 camera and spool tracking changes, use [this fork's issues](https://github.com/nict41/HACS-elegoo-integration/issues).
 
 ### Development Setup
 

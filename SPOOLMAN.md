@@ -6,9 +6,9 @@ There are three approaches depending on your printer and firmware:
 
 | Printer | Firmware | Method | Per-Slot | Live Tracking |
 |---------|----------|--------|----------|---------------|
-| Centauri Carbon 2 | Stock | [Automated via gcode capture proxy](#centauri-carbon-2-automated-per-slot-tracking) | Yes (4 Canvas slots) | No (on complete) |
+| Centauri Carbon 2 | Stock | [Automated via gcode capture proxy](#centauri-carbon--centauri-carbon-2--automated-per-slot-tracking) | Yes (4 Canvas slots) | No (on complete) |
 | Centauri Carbon | OpenCentauri | [Total Extrusion sensor](#centauri-carbon-with-opencentauri-firmware) | No (single spool) | Yes (every 100mm) |
-| Centauri Carbon | Stock | [Filename template workaround](#centauri-carbon-stock-firmware-filename-workaround) | No (single spool) | No (on complete) |
+| Centauri Carbon | Stock | [Filename template workaround](#centauri-carbon--stock-firmware-filename-workaround-no-proxy-single-filament-print) | No (single spool) | No (on complete) |
 
 All approaches require:
 
@@ -545,7 +545,7 @@ The Total Filament Used sensor is available on the Centauri Carbon with the [Ope
 
 When using the Centauri Carbon, install OpenCentauri firmware first. Only the patched version is required. If you already had this integration installed before installing OpenCentauri, remove and re-add your printer so the Total Filament Used sensor is made available.
 
-> **Note:** The automations below use manual spool ID selection. They have not been tested with the Centauri Carbon 2 and filament change is not automated. For the CC2, consider using the [automated per-slot tracking](#centauri-carbon-2-automated-per-slot-tracking) instead.
+> **Note:** The automations below use manual spool ID selection. They have not been tested with the Centauri Carbon 2 and filament change is not automated. For the CC2, consider using the [automated per-slot tracking](#centauri-carbon--centauri-carbon-2--automated-per-slot-tracking) instead.
 
 ### Required helpers
 
