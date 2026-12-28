@@ -19,6 +19,7 @@ status, camera, print thumbnails, temperatures, speeds and print controls.
 
 - [Features](#features)
 - [Supported printers](#supported-printers)
+- [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Entities](#entities)
@@ -62,10 +63,15 @@ mode. Elegoo's cloud mode is not supported.
 
 [CC2 protocol documentation](docs/CC2_PROTOCOL.md) has the technical details.
 
+## Requirements
+
+- Home Assistant 2024.12 or later
+- [HACS](https://hacs.xyz/) 2.0.1 or later
+- A supported printer on a network Home Assistant can reach
+
 ## Installation
 
-This fork is not in the HACS default store, so add it to [HACS](https://hacs.xyz/)
-as a custom repository:
+This fork is not in the HACS default store, so add it to HACS as a custom repository:
 
 [![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nict41&repository=HACS-elegoo-integration&category=Integration)
 
@@ -86,6 +92,22 @@ as a custom repository:
 2. Search for **Elegoo Printers**.
 3. Choose your printer if it is discovered. Otherwise select **Configure
    manually** and enter its IP address or hostname.
+
+### Options
+
+To change these later, open the integration and click **Configure** on the printer.
+Only the options that apply to your printer are shown.
+
+| Option | Printers | What it does |
+|---|---|---|
+| **Printer IP Address** | All | Where to reach the printer. |
+| **Enable the proxy server** | Mars 5, Saturn 4, Centauri Carbon | Sends commands and video through one connection. See [Local proxy server](#local-proxy-server). |
+| **Canvas/AMS installed** | Centauri Carbon | Adds the filament slot and spool entities. |
+| **GCode proxy URL** | Centauri Carbon and CC2 | Address of [elegoo-printer-proxy](#filament-use-per-slot-and-spoolman). Leave blank if you don't use it. |
+| **Access Code** | CC2 | Only needed if you set one on the printer, under **Settings → Network → Access Code**. |
+| **Camera passive mode** | CC2 | Reads the camera without sending video commands. Try it if the camera stops responding after Home Assistant has been running for a while. |
+| **External Address** | All except CC2 | The address other devices use to reach Home Assistant. Only needed with Docker, Kubernetes or a reverse proxy. |
+| **External MQTT Broker Host** and **Port** | Mars 3 and 4, Saturn 2 and 3, Jupiter | Use your own MQTT broker instead of the built-in one. The port defaults to 1883. |
 
 If the printer is on a different network, see the upstream guide to
 [connecting across networks](https://github.com/danielcherubini/elegoo-homeassistant/wiki/Connecting-Elegoo-Printers-to-Home-Assistant-Across-Different-Networks).
