@@ -7,6 +7,7 @@ import pytest
 from custom_components.elegoo_printer.spool_tracker import (
     EMPTY_GRACE_SECONDS,
     SpoolTracker,
+    TrackerEvents,
     TrackerInput,
 )
 
@@ -241,6 +242,24 @@ def test_short_empty_report_while_feeding_is_ignored() -> None:
             assert events.loaded == []
     assert tracker.trays[1].remaining == pytest.approx(300)
     assert tracker.trays[1].last_runout_used is None
+
+
+def test_brief_empty_reports_are_counted_per_job() -> None:
+    """Each brief empty report is one event, and a new job starts from zero."""
+    tracker = _feeding_tracker()
+    for count, start in enumerate((100, 600), start=1):
+        first = tracker.update(_printing(20, loaded=False), now=start)
+        assert first.empty_reports == [1]
+        assert tracker.update(_printing(20, loaded=False), now=start + 15) == (
+            TrackerEvents()
+        )
+        tracker.update(_printing(20, loaded=True), now=start + 30)
+        assert tracker.empty_reports == {1: count}
+    done = _printing(100, loaded=True)
+    done.job_active, done.job_complete = False, True
+    tracker.update(done, now=700)
+    tracker.update(_printing(0, loaded=True), now=800)
+    assert tracker.empty_reports == {}
 
 
 def test_progress_is_still_billed_during_an_empty_blip() -> None:

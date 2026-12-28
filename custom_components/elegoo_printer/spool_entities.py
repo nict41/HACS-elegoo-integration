@@ -82,6 +82,7 @@ class SpoolRemainingSensor(_SpoolEntity, SensorEntity):
             "used": round(state.used, 1),
             "loaded": state.loaded,
             "usage_factor": self._spools.tracker.usage_factor,
+            "empty_reports": self._spools.tracker.empty_reports.get(self._tray, 0),
         }
         if state.loaded_at:
             attrs["loaded_at"] = state.loaded_at

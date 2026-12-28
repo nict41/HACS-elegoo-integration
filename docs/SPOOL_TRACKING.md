@@ -68,3 +68,6 @@ factor to 1000 / 1100 = 0.91.
 Saved in `.storage/elegoo_printer.<entry_id>.spools`, so it survives restarts.
 The `elegoo_printer_spool_loaded` and
 `elegoo_printer_spool_ran_out` events fire on those changes, for automations.
+`elegoo_printer_spool_empty_report` (`tray`, `count`) fires when the feeding tray
+briefly reads empty mid-print. The count is for the current print and is also the
+`empty_reports` attribute.

@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 SAVE_DELAY = 10
 EVENT_SPOOL_LOADED = f"{DOMAIN}_spool_loaded"
 EVENT_SPOOL_RAN_OUT = f"{DOMAIN}_spool_ran_out"
+EVENT_SPOOL_EMPTY_REPORT = f"{DOMAIN}_spool_empty_report"
 
 
 def tracker_input_from(printer_data: PrinterData) -> TrackerInput:
@@ -120,6 +121,11 @@ class SpoolManager:
             self._notify_loaded(tray)
         for tray in events.ran_out:
             self._notify_ran_out(tray)
+        for tray in events.empty_reports:
+            self.hass.bus.async_fire(
+                EVENT_SPOOL_EMPTY_REPORT,
+                {"tray": tray + 1, "count": self.tracker.empty_reports.get(tray, 1)},
+            )
         if events.changed:
             self._changed()
 
