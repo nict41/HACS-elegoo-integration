@@ -1,278 +1,215 @@
 # Elegoo Printers for Home Assistant
 
-> ## Credits: this is a personal fork, not the original project
->
-> **Almost all of the work here is by [Daniel Cherubini (@danielcherubini)](https://github.com/danielcherubini)
-> and the contributors to [danielcherubini/elegoo-homeassistant](https://github.com/danielcherubini/elegoo-homeassistant).**
-> That is the upstream project, and the one most people should star, watch
-> and install.
->
-> This repository is a fork of upstream **v2.12.2**, maintained by
-> [@nict41](https://github.com/nict41), with the full upstream git history
-> preserved. It adds changes for the Centauri Carbon 2 (CC2) chamber camera
-> and [filament tracking for each Canvas tray](#local-changes-canvas-spool-tracking).
->
-> Licensed under the MIT License, © 2019–2026 Daniel Cherubini
-> (see [LICENSE](LICENSE)). The upstream `LICENSE` and copyright notice are
-> retained unchanged, as the licence requires.
->
-> | | |
-> |---|---|
-> | Upstream project | <https://github.com/danielcherubini/elegoo-homeassistant> |
-> | Forked at | `v2.12.2` (commit `67b2b59`) |
-> | Fork versions | `2.12.3.x`, listed under [Releases](https://github.com/nict41/HACS-elegoo-integration/releases) |
-> | Maintained by | [@nict41](https://github.com/nict41) (this fork only) |
-> | Problems with this fork | [Open an issue here](https://github.com/nict41/HACS-elegoo-integration/issues) |
-> | Problems that also happen on upstream | [Report them upstream](https://github.com/danielcherubini/elegoo-homeassistant/issues) |
->
-> ### Local changes: CC2 chamber camera
->
-> The CC2 serves its camera as MJPEG on `:8080` and allows exactly **one**
-> concurrent viewer. Its camera server is fragile: two consumers competing
-> for that slot have crashed it, and only a printer restart brought it back.
-> Every change here is scoped to `TransportType.CC2_MQTT`, so SDCP, resin and
-> CC1 printers behave exactly as upstream.
->
-> - **One connection, however many viewers (2.12.3.0).** A frame hub
->   (`cc2/frame_hub.py`) holds a single MJPEG connection to the printer and
->   serves every snapshot and every live viewer from it, including
->   `/api/camera_proxy` and `/api/camera_proxy_stream`. It starts on demand
->   and stops after 60 s without viewers or snapshots. It never serves a
->   frame older than 5 s, and it reconnects with exponential backoff (2 s
->   doubling to 120 s), sending at most one video enable per step. Live
->   viewers can cap their frame rate with `?fps=` (1–20). The camera offers
->   no stream source, so Home Assistant's stream worker and go2rtc cannot
->   open a second connection.
-> - **Snapshots work.** `camera.snapshot` on a CC2 used to always fail; it
->   now returns a frame from the camera at `:8080/?action=stream`.
-> - **No leaked video slots.** The disable after use is debounced, an
->   unconditional slot-releasing disable is sent at startup, and video is
->   disabled when Home Assistant shuts down.
-> - **Camera passive mode.** An option in the printer's settings reads the
->   stream without ever sending video enable/disable commands (method 1042).
-> - **Stable MQTT client identity.** The client id is derived from the
->   printer serial, so restarts and reloads reuse one registration on the
->   printer instead of adding a new one each time.
-> - **Diagnostics.** Every camera log line carries the `CC2CAM` marker. A
->   periodic activity summary shows video slot usage, the MQTT session and
->   the frame hub. A port watchdog records when `:8080` stops or starts
->   listening.
->
-> See `custom_components/elegoo_printer/camera.py`,
-> `custom_components/elegoo_printer/cc2/frame_hub.py` and
-> [CHANGELOG.md](CHANGELOG.md).
->
-> ### Local changes: Canvas spool tracking
->
-> Estimates the grams of filament left on the spool in each Canvas tray, with
-> no Spoolman or G-code proxy needed. It covers stopped prints and auto-refill
-> switching trays mid-print, and works with any slicer. See
-> [docs/SPOOL_TRACKING.md](docs/SPOOL_TRACKING.md).
-
 [![HACS custom repository](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![Latest release](https://img.shields.io/github/v/release/nict41/HACS-elegoo-integration)](https://github.com/nict41/HACS-elegoo-integration/releases)
-[![Licence](https://img.shields.io/github/license/nict41/HACS-elegoo-integration)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/nict41/HACS-elegoo-integration)](LICENSE)
 
-Bring your Elegoo 3D printers into Home Assistant! This integration allows you to monitor status, view live print thumbnails, and control your printers directly from your smart home dashboard.
+Monitor and control Elegoo resin and FDM 3D printers from Home Assistant: live
+status, camera, print thumbnails, temperatures, speeds and print controls.
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nict41&repository=HACS-elegoo-integration&category=Integration)
+> [!NOTE]
+> This is a fork of [danielcherubini/elegoo-homeassistant](https://github.com/danielcherubini/elegoo-homeassistant),
+> and almost all of the work is by Daniel Cherubini and its contributors. It adds
+> a more reliable Centauri Carbon 2 camera and Canvas spool tracking. If you
+> don't need those, use the original. See [About this fork](#about-this-fork).
 
-<img width="1000" height="auto" alt="image" src="https://github.com/user-attachments/assets/d2010a5d-d9f2-473c-8c6c-60e64bb43f97" />
+<img width="1000" src="https://github.com/user-attachments/assets/d2010a5d-d9f2-473c-8c6c-60e64bb43f97" alt="A Home Assistant dashboard for a Centauri Carbon, with the chamber camera, print progress, temperatures, fans and print controls">
 
-## Index
+## Contents
 
-- [Features](#-features)
-- [Local Proxy Server](#️-local-proxy-server)
-- [Supported Printers](#️-supported-printers)
-- [Installation](#️-installation)
-- [Configuration](#-configuration)
-- [Services](#️-services)
-- [Entities](#-entities)
-- [Automation Blueprints](#-automation-blueprints)
-- [Contributing](#️-contributing)
+- [Features](#features)
+- [Supported printers](#supported-printers)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Entities](#entities)
+- [Actions](#actions)
+- [Optional features](#optional-features)
+- [Troubleshooting](#troubleshooting)
+- [About this fork](#about-this-fork)
+- [Support and contributing](#support-and-contributing)
 
----
+## Features
 
-## ✨ Features
+- **Sensors** for status, progress, layers, times, temperatures and fans
+- **Live camera** and a thumbnail of the current print
+- **Controls** to pause, resume and stop prints, and to set temperatures and speeds
+- **Canvas spool tracking** that estimates the filament left in each tray (this fork)
+- **Local proxy server**, optional, for printers that limit connections
+- **Automation blueprint** for print progress notifications
 
-- **Broad Printer Support:** Designed for the ever-expanding lineup of Elegoo resin and FDM printers.
-- **Comprehensive Sensor Data:** Exposes a wide range of printer attributes and real-time status sensors.
-- **Live Camera:** Monitor your print from anywhere.
-- **Print Thumbnails:** See an image of what you are currently printing directly in Home Assistant.
-- **Direct Printer Control:** Stop and pause prints, control temperatures, and adjust speeds.
-- **Local Proxy Server:** An optional built-in proxy to bypass printer connection limits.
-- **Canvas Spool Tracking (this fork):** Estimates the filament left in each Canvas tray.
-- **Automation Blueprints:** Includes a ready-to-use blueprint for print progress notifications.
+## Supported printers
 
----
+New models appear often, so look for the protocol your printer uses rather than
+its exact name. If yours isn't listed but uses SDCP, as most networked Elegoo
+printers do, it will probably work.
 
-## 🛰️ Local Proxy Server
+| Printers | Protocol | Support |
+|---|---|---|
+| Mars 5 and 5 Ultra, Saturn 4 and 4 Ultra, Centauri Carbon | SDCP over WebSocket | Full |
+| Mars 3 and 4 Ultra, Saturn 2 and 3 Ultra, Jupiter | SDCP over MQTT | Beta: `Begin Time`, `End Time` and `Cover Image` show as unknown |
+| Centauri Carbon 2 (CC2) | MQTT broker on the printer | Local network only; see below |
 
-Modern Elegoo printers often have a built-in limit of 4 simultaneous connections. Since the video stream consumes one of these by itself, users can easily hit this limit. 
+### Centauri Carbon 2
 
-The optional proxy server acts as a single gateway, routing all commands and the video stream through one stable connection, effectively bypassing these limits.
+The integration talks to the printer directly, so the printer must be in LAN-only
+mode. Elegoo's cloud mode is not supported.
 
-➡️ **[Read more and join the discussion here](https://github.com/danielcherubini/elegoo-homeassistant/discussions/95)**
+1. On the printer, open **Settings → Network → LAN Only Mode** and turn it on.
+2. Save, and restart the printer if it asks.
+3. Check that Home Assistant can reach the printer on port 1883. Both should be on
+   the same network or subnet. In Docker or Kubernetes, use host networking or a
+   suitable bridge.
 
----
+[CC2 protocol documentation](docs/CC2_PROTOCOL.md) has the technical details.
 
-## 🖨️ Supported Printers
+## Installation
 
-Elegoo releases new models frequently, and this integration is designed to be as "future-proof" as possible. Instead of worrying about specific version numbers, look at the **Protocol** your printer uses.
+This fork is not in the HACS default store, so add it to [HACS](https://hacs.xyz/)
+as a custom repository:
 
-> **Don't see your specific model? Try it anyway!**
-> If your printer uses the SDCP protocol (which almost all modern networked Elegoo printers do), there is a very high chance it will work perfectly. This list is **non-exhaustive** and grows with the community.
+[![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nict41&repository=HACS-elegoo-integration&category=Integration)
 
-### ✅ Modern Printers (SDCP over WebSocket)
-Most newer models utilize WebSockets for communication. This integration offers full support for:
+1. Click the button above, or in HACS open the **⋮** menu, choose **Custom
+   repositories** and add `https://github.com/nict41/HACS-elegoo-integration`
+   with type **Integration**.
+2. Find **Elegoo Printer** in the list and click **Download**.
+3. Restart Home Assistant.
 
-* **Mars Range** (e.g., Mars 5, 5 Ultra)
-* **Saturn Range** (e.g., Saturn 4, 4 Ultra)
-* **Centauri Range** (e.g., Centauri Carbon)
+> [!IMPORTANT]
+> The fork and the original use the same integration domain and folder, so only
+> one can be installed. If you have the original, remove its download from HACS
+> first.
 
-### 🧪 Legacy Printers (SDCP over MQTT)
-Older networked models typically use MQTT. These are supported in **Beta**, meaning most features work, though some metadata (like start/end times or cover images) may be missing due to the limitations of the older protocol.
+## Configuration
 
-* **Saturn Range** (e.g., Saturn 2, 3 Ultra)
-* **Mars Range** (e.g., Mars 3, 4 Ultra)
-* **Jupiter Range**
+1. Go to **Settings → Devices & services** and click **Add integration**.
+2. Search for **Elegoo Printers**.
+3. Choose your printer if it is discovered. Otherwise select **Configure
+   manually** and enter its IP address or hostname.
 
-**Known Limitations for MQTT:**
-* `Begin Time`, `End Time`, and `Cover Image` sensors will show "Unknown."
-* Standard sensors (status, layers, temps, progress) function normally.
+If the printer is on a different network, see the upstream guide to
+[connecting across networks](https://github.com/danielcherubini/elegoo-homeassistant/wiki/Connecting-Elegoo-Printers-to-Home-Assistant-Across-Different-Networks).
 
-### 🆕 CC2 FDM Printers (LAN-Only Connection)
-CC2 (Centauri Carbon 2) printers use an inverted MQTT architecture where the printer runs its own broker. **This integration supports LOCAL network connections only.**
+## Entities
 
-**Supported Models:**
-* Centauri Carbon 2
-* Elegoo Cura (some models)
+The entities depend on the printer. They include the camera, the print thumbnail,
+buttons to pause, resume and stop, and sensors for progress, temperatures, layers
+and height.
 
-**⚠️ CRITICAL: LAN-Only Mode Required**
+**Filament slots (Centauri Carbon and CC2).** The Canvas A1–A4 sensors stay
+available between prints and report `unknown` when there is no job, so a finished
+print doesn't disrupt automations or history.
 
-CC2 printers **MUST** be configured for LAN-Only mode:
+**Spool tracking (printers with a Canvas).** Each tray has a remaining-filament
+sensor and a **New Spool** button, with settings for the weight of a new spool and
+a usage correction. See [Canvas spool tracking](docs/SPOOL_TRACKING.md).
 
-1. On your printer: **Settings → Network → LAN Only Mode**
-2. **Enable** LAN Only Mode
-3. Save and restart if prompted
-4. Ensure printer and Home Assistant are on the **same network/subnet**
+## Actions
 
-**Cloud mode is NOT supported.** Cloud connectivity requires Elegoo's OAuth2 authentication and cloud relay services, which are not currently implemented. This integration connects directly to your printer over your local network only.
+### `elegoo_printer.update_ip`
 
-**Network Requirements:**
-- Printer and Home Assistant must be on the same network/VLAN/subnet
-- For containerized Home Assistant (Docker/Kubernetes): Use host networking or proper network bridging
-- Port 1883 (MQTT) must be accessible between HA and printer
+Changes a printer's IP address without removing and adding it again, for example
+after your router gives it a new one. Run it from **Developer tools → Actions**,
+or from an automation:
 
-**Optional GCode capture proxy:** 
+```yaml
+action: elegoo_printer.update_ip
+data:
+  entry_id: <config entry UUID>
+  ip_address: "192.168.1.3"
+```
 
-The printers report only a total filament usage value over their normal
-telemetry (MQTT for CC2, SDCP for CC1) — the per-slot breakdown (how
-much each Canvas spool contributed) exists only inside the G-code file,
-and there is no way to retrieve a file from the printer after it has
-been sent.
+The integration reloads with the new address, and the response says whether the
+printer answered. Check it before assuming the change worked: if the printer can't
+be reached there, the integration stays in an error or retry state. Changing the
+address of a printer that is still connected may reload it twice.
 
-The [elegoo-printer-proxy](https://github.com/lantern-eight/elegoo-printer-proxy)
-sits between ElegooSlicer and the printer, transparently capturing
-every G-code file at upload time and parsing out per-slot filament
-data. It supports both the CC2 and the CC1 (Centauri Carbon). Configure
-the proxy URL in the integration options
-(Settings → Integrations → Elegoo → Configure).
+### `elegoo_printer.set_spool_remaining`
 
-With the proxy configured, additional sensors are created: per-slot
-A1–A4 grams, volume, length, and color, plus total filament cost
-and change count when the slicer provides them. See
-[SPOOLMAN.md](SPOOLMAN.md) for automations that push this data to
-Spoolman for spool weight tracking.
+Sets how many grams are left on the spool in a Canvas tray, for example after
+weighing it. See
+[Setting a spool from its weight](docs/SPOOL_TRACKING.md#setting-a-spool-from-its-weight).
 
-See [CC2 Protocol Documentation](docs/CC2_PROTOCOL.md) for technical details.
+## Optional features
 
----
+### Local proxy server
 
-## ⚙️ Installation
+Many Elegoo printers accept only four connections at once, and the video stream
+uses one of them. The built-in proxy sends all commands and video through a single
+connection. The [upstream discussion](https://github.com/danielcherubini/elegoo-homeassistant/discussions/95)
+has more detail.
 
-This fork is not in the HACS default store, so add it to [HACS](https://hacs.xyz/) as a custom repository:
+### Filament use per slot, and Spoolman
 
-1. In HACS, open the **⋮** menu and choose **Custom repositories**.
-2. Add `https://github.com/nict41/HACS-elegoo-integration` with type **Integration**.
-3. Find **Elegoo Printer** in the list, click **Download** and **restart Home Assistant**.
+Printers report only the total filament used. The amount from each Canvas slot
+exists only in the G-code file, which can't be read back from the printer.
 
-**Fork or upstream, not both:** they use the same integration domain (`elegoo_printer`) and the same folder, so only one can be installed at a time. If upstream is already installed through HACS, remove its download there before downloading this one.
+[elegoo-printer-proxy](https://github.com/lantern-eight/elegoo-printer-proxy) sits
+between ElegooSlicer and the printer and reads each file as it is uploaded. Enter
+its URL in the integration's options to add sensors for the weight, volume, length
+and colour used per slot, plus cost and filament changes where the slicer provides
+them. It works with the Centauri Carbon and the CC2.
 
-To install the original project instead, follow the [upstream instructions](https://github.com/danielcherubini/elegoo-homeassistant#readme).
+[SPOOLMAN.md](SPOOLMAN.md) explains how to send this to
+[Spoolman](https://github.com/Disane87/spoolman-homeassistant), with alternatives
+for a Centauri Carbon without the proxy.
 
----
+### Notification blueprint
 
-## 🔧 Configuration
+[Import the blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_printer_progress.yaml)
+to get print progress notifications on your phone.
 
-1. Go to **Settings** > **Devices & Services**.
-2. Click **"Add Integration"** and search for **"Elegoo Printers"**.
-3. The integration will attempt to **auto-discover** printers on your network.
-4. If no printer is found, select **"Configure manually"** and enter your printer's IP address or hostname.
+## Troubleshooting
 
-**Note:** If **auto-discovery** didn't work, you may need some [advanced network setup](https://github.com/danielcherubini/elegoo-homeassistant/wiki/Connecting-Elegoo-Printers-to-Home-Assistant-Across-Different-Networks).
+**The printer isn't discovered.** Add it by IP address. For a CC2, also check that
+LAN-only mode is on.
 
-### ⚠️ Firmware v1.1.29 Bug Notice
-Elegoo firmware **v1.1.29** contains a bug preventing remote control of lights and temperatures **while a print is in progress**. This is a firmware limitation; if you require these features during prints, consider using v1.1.25 if available for your model.
+**The camera or connection drops out.** The printer may have run out of
+connections. Close other viewers, such as the Elegoo app or slicer, or turn on the
+proxy server.
 
----
+**Lights and temperatures can't be changed during a print.** This is a bug in
+Elegoo firmware v1.1.29. Version 1.1.25 does not have it, if it is available for
+your model.
 
-## 🛠️ Services
+## About this fork
 
-### `update_ip`
-When a printer's IP changes (e.g. via DHCP), there is no need to delete and re-add the integration. The `update_ip` service updates the printer's IP address stored in a config entry and reloads that entry, so the fix takes **seconds** instead of a full re-setup.
+The fork is based on upstream **v2.12.2** (commit `67b2b59`) and keeps its full
+history. Its releases are numbered `2.12.3.x`, and [CHANGELOG.md](CHANGELOG.md)
+lists what changed in each.
 
-- The `entry_id` field is a **dropdown**: pick which printer, then type the new address in the `ip_address` field.
-- Two ways to invoke it:
-  - **UI:** **Developer Tools** → **Actions** → `elegoo_printer.update_ip` — the config-entry dropdown and IP field appear there, and a "return response" option is available through the service response.
-  - **Automation / script:** call the service with the config entry's UUID and the new address in the data:
-    ```yaml
-    action: elegoo_printer.update_ip
-    data:
-      entry_id: <config entry UUID>
-      ip_address: "192.168.1.3"
-    ```
-- **Watcher scripts:** an external IP-detection script (or a router webhook relay) can call the service the moment the printer's new address is known — **no user intervention** required.
+### CC2 chamber camera
 
-**Known behavior:**
-- On a **still-connected (LOADED) entry** the reload effectively runs twice — once triggered by the data change and once explicitly. Home Assistant serializes both, but that means a **second full teardown/reconnect** of the printer connection. On an entry whose printer is unreachable at the old IP (the common DHCP-move case) it is exactly **one reload**.
-- If the printer is **unreachable at the new address**, the entry ends in `SETUP_ERROR` / `SETUP_RETRY` and the service reports failure in its response. **Check the response (or the logs) before assuming success.**
+The CC2 allows one camera viewer at a time, and competing viewers can crash its
+camera server until the printer is restarted. This fork:
 
-### `set_spool_remaining`
-Sets how many grams of filament are left on the spool in a Canvas tray, for example after weighing it. See [Setting a spool from its weight](docs/SPOOL_TRACKING.md#setting-a-spool-from-its-weight).
+- shares one printer connection between every viewer and snapshot
+- opens the camera only when needed, and closes it after 60 seconds without viewers
+- makes `camera.snapshot` work on the CC2
+- releases the video slot after use and when Home Assistant stops
+- adds a passive mode that never sends video commands to the printer
+- keeps one stable MQTT identity across restarts
 
----
+Live viewers can limit their frame rate by adding `?fps=` (1–20) to the stream
+address. Camera log lines are marked `CC2CAM`. Other printers behave as they do
+upstream.
 
-## 📊 Entities
-The integration provides a comprehensive set of entities including **Live Camera**, **Print Thumbnails**, **Control Buttons** (Stop/Pause/Resume), and a full suite of **Sensors** (Progress, Temps, Layers, Z-Height, etc.).
+### Canvas spool tracking
 
-**Filament / Canvas A1–A4 sensors (CC1 and CC2):** Gcode file-detail and optional proxy sensors are created at setup time (proxy extras are only added when a proxy URL is configured). They stay **available** between prints; when there is no current job data they report **unknown** rather than becoming **unavailable**, so automations and history are not disrupted each time a print ends.
+Estimates the grams left on each spool with any slicer, including after stopped
+prints and automatic refills. It needs neither Spoolman nor the G-code proxy. See
+[Canvas spool tracking](docs/SPOOL_TRACKING.md).
 
-**Canvas spool tracking:** printers with a Canvas also get remaining-filament sensors and New Spool buttons for each tray, plus settings for new spool weight and usage factor. See [docs/SPOOL_TRACKING.md](docs/SPOOL_TRACKING.md).
+## Support and contributing
 
-## 🤖 Automation Blueprints
-Includes a blueprint for mobile notifications. [Import it here.](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_printer_progress.yaml)
+| For | Go to |
+|---|---|
+| A problem with this fork | [Issues here](https://github.com/nict41/HACS-elegoo-integration/issues) |
+| A problem that also happens with the original | [Upstream issues](https://github.com/danielcherubini/elegoo-homeassistant/issues) |
+| Support for a new printer model | [Upstream project](https://github.com/danielcherubini/elegoo-homeassistant), so everyone benefits |
+| Development setup and debugging | [Development guide](DEVELOPMENT.md) and [CONTRIBUTING.md](CONTRIBUTING.md) |
 
-## 🧵 Spoolman Integration
-Compatible with
-[Spoolman Home Assistant](https://github.com/Disane87/spoolman-homeassistant).
-Some approaches are available depending on your printer and
-firmware: automated per-slot tracking for CC2 via the gcode capture
-proxy, live extrusion tracking for CC1 with OpenCentauri firmware,
-or a filename-template workaround for CC1 on stock firmware. See
-[SPOOLMAN.md](SPOOLMAN.md) for setup and example automations.
+## License
 
----
-
-## ❤️ Contributing
-
-If you've tested a new model not mentioned here, or if you've found a way to improve MQTT support, please [open an issue](https://github.com/danielcherubini/elegoo-homeassistant/issues) or a PR on the upstream project, so everyone benefits. For the CC2 camera and spool tracking changes, use [this fork's issues](https://github.com/nict41/HACS-elegoo-integration/issues).
-
-### Development Setup
-
-Want to contribute code or help debug printer protocols? See the **[Development Guide](DEVELOPMENT.md)** for detailed setup instructions covering:
-
-- Linux/macOS setup
-- Windows setup (with troubleshooting for common issues)
-- Dev Container setup (VS Code + Docker)
-- Running the debug script to capture printer data
+[MIT](LICENSE), © 2019–2026 Daniel Cherubini. This fork is maintained by
+[@nict41](https://github.com/nict41).
