@@ -130,6 +130,8 @@ class TrackerEvents:
     changed: bool = False
     loaded: list[int] = field(default_factory=list)
     ran_out: list[int] = field(default_factory=list)
+    # Trays that briefly read empty while still feeding (see EMPTY_GRACE_SECONDS)
+    empty_reports: list[int] = field(default_factory=list)
 
 
 def _now() -> str:
@@ -149,6 +151,8 @@ class SpoolTracker:
         self._feeding: int | None = None
         # 0-based tray -> when it was first reported empty while feeding
         self._empty_since: dict[int, float] = {}
+        # 0-based tray -> brief empty reports during the current job
+        self.empty_reports: dict[int, int] = {}
 
     # --- persistence -------------------------------------------------------
 
@@ -240,7 +244,12 @@ class SpoolTracker:
             if previous == loaded:
                 self._empty_since.pop(tray, None)
                 continue
+            first_report = tray not in self._empty_since
             if previous is True and self._is_empty_blip(tray, data, now):
+                if first_report:
+                    self.empty_reports[tray] = self.empty_reports.get(tray, 0) + 1
+                    events.empty_reports.append(tray)
+                    events.changed = True
                 continue
             self._empty_since.pop(tray, None)
             state.loaded = loaded
@@ -257,6 +266,7 @@ class SpoolTracker:
 
     def _start_job(self, data: TrackerInput) -> None:
         self.job = JobState(key=data.job_key, filename=data.filename)
+        self.empty_reports = {}
 
     def _update_job(self, data: TrackerInput, events: TrackerEvents) -> None:
         if not data.job_key:
