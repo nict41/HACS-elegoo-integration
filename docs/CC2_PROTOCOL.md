@@ -464,7 +464,7 @@ Registration **must** be completed before sending any commands. The printer need
 
 ### Registration Flow
 
-```
+```text
 ┌────────┐                              ┌────────────┐
 │ Client │                              │  Printer   │
 └───┬────┘                              └─────┬──────┘
@@ -574,7 +574,7 @@ Received on: `elegoo/<sn>/<client_id>/api_response`
 
 ### Heartbeat State Machine
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                    Heartbeat Manager                         │
 │                                                              │
@@ -1041,7 +1041,7 @@ Fan types:
 - `controller_fan` - Electronics cooling fan
 
 **Converting speed to percentage:**
-```
+```text
 percentage = round(speed / 255 * 100)
 ```
 
@@ -1381,7 +1381,7 @@ The following endpoints are only available on OpenCentauri firmware. Base URL: `
 
 #### Get System Info
 
-```
+```text
 GET /system/info?X-Token=<token>
 ```
 
@@ -1397,7 +1397,7 @@ Response:
 
 #### List Files
 
-```
+```text
 GET /files?storage_media=local&path=/&X-Token=<token>
 ```
 
@@ -1422,7 +1422,7 @@ Response:
 
 #### Download File
 
-```
+```text
 GET /download?file_name=<path>&X-Token=<token>
 GET /download/sdcard?file_name=<path>&X-Token=<token>
 GET /download/udisk?file_name=<path>&X-Token=<token>
@@ -1650,7 +1650,7 @@ The CC2 camera provides MJPEG streaming on port 8080.
 
 ### Stream URL
 
-```
+```text
 http://<printer_ip>:8080/?action=stream
 ```
 
@@ -1828,7 +1828,7 @@ When starting a print with Canvas, include slot mapping:
 
 ### Print State Machine
 
-```
+```text
                           ┌─────────────┐
                           │    IDLE     │
                           └──────┬──────┘

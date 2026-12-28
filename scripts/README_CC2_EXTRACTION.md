@@ -4,7 +4,7 @@ This script helps gather diagnostic data from Centauri Carbon 2 printers to impr
 
 ## Purpose
 
-The `extract_cc2_data.py` script connects to your Centauri Carbon 2 printer and captures **RAW WebSocket data** by running various SDCP commands.
+The `extract_cc2_data.py` script connects to your Centauri Carbon 2 printer and captures **raw WebSocket data** by running various SDCP commands.
 
 **What it captures:**
 - UDP discovery response (raw printer advertisement data)
@@ -16,7 +16,7 @@ The `extract_cc2_data.py` script connects to your Centauri Carbon 2 printer and 
 - File management features
 - Time-lapse features
 
-**Important:** This script captures the **raw JSON messages** sent and received over WebSocket, without any data parsing or model processing. This ensures we capture ALL data even if the printer has new/different fields that existing code doesn't know about.
+**Important:** This script captures the **raw JSON messages** sent and received over WebSocket, without parsing them. Fields that the integration does not know about yet are therefore kept.
 
 All data is saved to a **JSONL (JSON Lines) file** that can be shared with developers to improve support.
 
@@ -29,18 +29,18 @@ All data is saved to a **JSONL (JSON Lines) file** that can be shared with devel
 ## Installation
 
 1. Clone this repository:
-```bash
-git clone https://github.com/your-repo/elegoo_homeassistant.git
-cd elegoo_homeassistant
-git checkout feature/cc2
-```
 
-2. Set up the development environment:
-```bash
-make setup
-```
+   ```bash
+   git clone https://github.com/nict41/HACS-elegoo-integration.git
+   cd HACS-elegoo-integration
+   ```
 
-This will install `uv` (if needed) and set up all dependencies automatically.
+2. Set up the development environment. This installs `uv` if it is missing,
+   then the dependencies:
+
+   ```bash
+   make setup
+   ```
 
 ## Usage
 
@@ -68,7 +68,7 @@ This skips the interactive selection and goes straight to the specified printer.
 
 The script creates a timestamped **JSONL (JSON Lines) file** in the `cc2_extractions/` directory:
 
-```
+```text
 cc2_extractions/cc2_raw_extraction_20250102_143052.jsonl
 ```
 
@@ -96,11 +96,11 @@ Each line is a complete JSON object. There are two types of entries:
 - `source_address`: IP:port of discovery response (for discovery entries)
 
 **Benefits of JSONL:**
-- ✅ Easy to parse line-by-line
-- ✅ Won't break if one message is malformed
-- ✅ Can grep/filter for specific commands
-- ✅ Preserves exact send/receive order
-- ✅ No data is lost or transformed by models
+- Easy to parse line-by-line
+- Won't break if one message is malformed
+- Can grep/filter for specific commands
+- Preserves exact send/receive order
+- No data is lost or transformed by models
 
 ## Sharing Data
 
@@ -108,7 +108,7 @@ To help improve Centauri Carbon 2 support:
 
 1. Run the extraction script on your printer
 2. Locate the **JSONL file** in `cc2_extractions/`
-3. Create a GitHub issue at: https://github.com/your-repo/elegoo_homeassistant/issues
+3. [Open an issue](https://github.com/nict41/HACS-elegoo-integration/issues)
 4. Attach the JSONL file to the issue
 5. Include any additional context about your printer:
    - Exact model name
@@ -120,23 +120,24 @@ To help improve Centauri Carbon 2 support:
 
 ## Safety
 
-The script only runs **read-only** commands and will NOT:
-- ❌ Move printer axes (skips XYZ move/home commands)
-- ❌ Delete files (skips file delete commands)
-- ❌ Modify printer settings (skips rename/modify commands)
-- ❌ Start, stop, or pause prints (skips print control)
-- ❌ Delete print history (skips history delete)
-- ❌ Load/unload filament (skips AMS loading commands)
+Apart from briefly switching the video stream and time-lapse on and off (see
+below), the script only reads from the printer. It does not:
+- Move printer axes (skips XYZ move/home commands)
+- Delete files (skips file delete commands)
+- Modify printer settings (skips rename/modify commands)
+- Start, stop, or pause prints (skips print control)
+- Delete print history (skips history delete)
+- Load/unload filament (skips AMS loading commands)
 
 All commands are safe to run on a printer that is idle or actively printing.
 
-**What it DOES send:**
+**What it does send:**
 - Status requests (read current state)
 - Attribute requests (read printer info)
 - File list requests (read available files)
 - History requests (read print history)
 - AMS slot/mapping info requests (read multi-material config)
-- Video/time-lapse enable/disable (temporary, reverts after capture)
+- Video and time-lapse on, then off (time-lapse is left off, so turn it back on if you use it)
 
 ## Troubleshooting
 
@@ -178,7 +179,6 @@ make extract PRINTER_IP=192.168.1.102
 
 ## Support
 
-If you encounter issues with the extraction script itself:
-1. Check the console output for error messages
-2. Look at the generated JSON file for captured errors
-3. Create a GitHub issue with the error details
+If the script itself fails, check its console output and the JSONL file for
+errors, then [open an issue](https://github.com/nict41/HACS-elegoo-integration/issues)
+with the details.
