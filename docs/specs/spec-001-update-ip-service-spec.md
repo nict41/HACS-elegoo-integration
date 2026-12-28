@@ -104,7 +104,7 @@ update_ip:
           integration: elegoo_printer
     ip_address:
       name: IP Address
-      description: Type the new IP address (Example: 192.168.1.3).
+      description: "Type the new IP address (Example: 192.168.1.3)."
       example: "192.168.1.3"
       required: true
       selector:
