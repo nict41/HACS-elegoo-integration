@@ -10,7 +10,7 @@ This document is the authoritative reference for the Elegoo Centauri Carbon 2 (C
 
 Elegoo provides an official open-source C++ SDK — [elegoo-link](https://github.com/ELEGOO-3D/elegoo-link) — that implements the full CC2 protocol. This is the same library that ElegooSlicer uses internally.
 
-## ⚠️ Firmware Compatibility
+## Firmware Compatibility
 
 This document covers **two firmware variants** that behave differently. Sections are labeled accordingly:
 
@@ -75,7 +75,6 @@ The Centauri Carbon 2 (CC2) is Elegoo's second-generation FDM printer communicat
 
 The CC2 protocol is used by:
 - Elegoo Centauri Carbon 2
-- Elegoo Cura (some models)
 - Other Elegoo FDM printers with CC2 firmware
 
 ### What Makes CC2 Different
@@ -88,7 +87,7 @@ Unlike traditional printer protocols where a central server (like OctoPrint) man
 4. **Connection health monitoring** - Heartbeat mechanism required.
 5. **Bandwidth optimization** - Uses delta status updates.
 
-### ⚠️ Important: LAN-Only Mode Required
+### Important: LAN-Only Mode Required
 
 **This integration currently supports LAN-only mode connections only.**
 
