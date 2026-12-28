@@ -181,8 +181,8 @@ If you can't set up the full development environment but want to help debug prin
 
 ## Project Structure
 
-```
-elegoo-homeassistant/
+```text
+HACS-elegoo-integration/
 ├── custom_components/elegoo_printer/   # Main integration code
 │   ├── sdcp/                           # SDCP protocol implementation
 │   ├── mqtt/                           # MQTT client/server

@@ -89,7 +89,7 @@ The integration exposes this data as sensors when the proxy URL is configured (*
   preset name (proxy names take priority, falls back to MQTT file
   detail, then Canvas tray data)
 * `sensor.centauri_carbon_2_a1_color` through `a4_color` — filament
-  hex color (from MQTT file detail or Canvas tray)
+  hex colour (from MQTT file detail or Canvas tray)
 
 ### How it works
 
@@ -310,7 +310,7 @@ Caches the per-slot filament names and grams as JSON into the `input_text` helpe
 delay.** The integration writes the four slot sensors one after another
 through the state machine, so an automation that triggers on slot 1
 alone and reads immediately can snapshot slots 2–4 at their *previous*
-print's values — a multi-color print then caches one real slot and
+print's values — a multi-colour print then caches one real slot and
 zeros for the rest, and Spoolman gets under-deducted. Any slot updating
 restarts the delay, so the final write always sees a complete set.
 
@@ -457,7 +457,7 @@ For the Centauri Carbon on stock firmware without the capture proxy, there is no
 
 Set the output filename format in your CC1 printer profile to:
 
-```
+```text
 [anything]_{filament_preset[0]}_{total_weight}g
 ```
 
