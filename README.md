@@ -26,6 +26,7 @@ status, camera, print thumbnails, temperatures, speeds and print controls.
 - [Actions](#actions)
 - [Optional features](#optional-features)
 - [Troubleshooting](#troubleshooting)
+- [Updating and removing](#updating-and-removing)
 - [About this fork](#about-this-fork)
 - [Support and contributing](#support-and-contributing)
 
@@ -89,7 +90,7 @@ This fork is not in the HACS default store, so add it to HACS as a custom reposi
 ## Configuration
 
 1. Go to **Settings → Devices & services** and click **Add integration**.
-2. Search for **Elegoo Printers**.
+2. Search for **Elegoo Printer**.
 3. Choose your printer if it is discovered. Otherwise select **Configure
    manually** and enter its IP address or hostname.
 
@@ -193,6 +194,16 @@ proxy server.
 **Lights and temperatures can't be changed during a print.** This is a bug in
 Elegoo firmware v1.1.29. Version 1.1.25 does not have it, if it is available for
 your model.
+
+## Updating and removing
+
+HACS shows new versions under **Settings**. After an update, restart Home Assistant.
+
+To remove the integration:
+
+1. Go to **Settings → Devices & services → Elegoo Printer** and delete each printer.
+2. In HACS, open **Elegoo Printer** and choose **⋮ → Remove**.
+3. Restart Home Assistant.
 
 ## About this fork
 
