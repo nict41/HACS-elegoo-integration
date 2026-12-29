@@ -6,6 +6,14 @@ to 2.12.2 are upstream's; `2.12.2.x` and `2.12.3.x` are this fork's.
 
 ## [Unreleased]
 
+### Changed
+
+- The notification blueprint is now upstream's v9 (it was v6), and the README imports it from this fork. Progress notifications are set by frequency, such as every 10%, instead of a list of percentages, and can be turned off. **If you set your own list of percentages, choose a frequency after you re-import it.**
+
+### Fixed
+
+- The notification blueprint no longer misses the print complete notification when the status changes again straight away.
+
 ## [2.12.3.9] - 2026-12-28
 
 ### Added

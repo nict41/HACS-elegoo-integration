@@ -180,8 +180,11 @@ for a Centauri Carbon without the proxy.
 
 ### Notification blueprint
 
-[Import the blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_printer_progress.yaml)
+[Import the blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/nict41/HACS-elegoo-integration/blob/main/blueprints/automation/elegoo_printer/elegoo_printer_progress.yaml)
 to get print progress notifications on your phone.
+
+To update a blueprint you already have, open **Settings > Automations & scenes >
+Blueprints**, then choose **Re-import blueprint** from its **⋮** menu.
 
 ## Troubleshooting
 
