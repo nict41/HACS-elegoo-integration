@@ -601,7 +601,7 @@ Commands are JSON messages sent to control the printer.
 
 ### Command Message Format
 
-```json
+```jsonc
 {
   "id": <sequence_number>,
   "method": <method_code>,
@@ -617,7 +617,7 @@ Commands are JSON messages sent to control the printer.
 
 ### Response Message Format
 
-```json
+```jsonc
 {
   "id": <sequence_number>,
   "method": <method_code>,
@@ -2658,7 +2658,7 @@ The `brightness` parameter may work on some firmware versions, but `power` is wh
 ```
 
 Response includes:
-```json
+```jsonc
 {
   "id": 1,
   "method": 1046,

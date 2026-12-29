@@ -8,14 +8,14 @@
 
 ---
 
-### Known Limitations
+## Known Limitations
 
 - **`async_camera_image()` (still-image grabs):** Uses HA's `async_get_image()` which spawns its own `ImageFrame` with `close(timeout=0)` — this SIGKILLs ffmpeg and may leak sessions. The `_transient_viewers` counter prevents the image path from disabling an active MJPEG stream, but the image path itself does not get graceful shutdown. A future follow-up can add a custom `ElegooImageFrame` subclass if this proves problematic in practice.
 - **FDM printers (`ElegooMjpegCamera`):** Unaffected — they use HTTP MJPEG with no RTSP session counter or TEARDOWN semantics.
 
 ---
 
-### Task 1: Add `ElegooCameraMjpeg` class with graceful shutdown
+## Task 1: Add `ElegooCameraMjpeg` class with graceful shutdown
 
 **Context:**
 The printer only decrements its RTSP session counter when the client sends RTSP `TEARDOWN`. When haffmpeg's `CameraMjpeg.close()` times out and sends `SIGKILL`, ffmpeg cannot send TEARDOWN, so the session leaks. This task adds a custom subclass that inserts a `SIGTERM` step between the graceful quit and `SIGKILL` — ffmpeg's RTSP demuxer sends TEARDOWN on SIGTERM.
@@ -112,7 +112,7 @@ class ElegooCameraMjpeg(CameraMjpeg):
 
 ---
 
-### Task 2: Add state tracking and lifecycle helpers to `ElegooStreamCamera`
+## Task 2: Add state tracking and lifecycle helpers to `ElegooStreamCamera`
 
 **Context:**
 The printer video must be enabled only when at least one viewer is active, and disabled when all disconnect. This task adds state variables and helper methods to `ElegooStreamCamera` for tracking viewer count and managing the enable/disable lifecycle. It also refactors `_get_stream_url()` to read the cached URL without making any API call.
@@ -122,7 +122,7 @@ The printer video must be enabled only when at least one viewer is active, and d
 
 **What to implement:**
 
-#### 2a. Add state variables to `ElegooStreamCamera.__init__()`
+### 2a. Add state variables to `ElegooStreamCamera.__init__()`
 
 Add these instance variables at the end of the existing `ElegooStreamCamera.__init__()` method, after the existing `self._extra_ffmpeg_arguments = ...` line:
 
@@ -137,7 +137,7 @@ Add these instance variables at the end of the existing `ElegooStreamCamera.__in
         self._idle_watchdog_task: asyncio.Task | None = None
 ```
 
-#### 2b. Add `_has_active_viewers` helper property
+### 2b. Add `_has_active_viewers` helper property
 
 Add this method to `ElegooStreamCamera`:
 
@@ -151,7 +151,7 @@ Add this method to `ElegooStreamCamera`:
         )
 ```
 
-#### 2c. Add lifecycle helper methods
+### 2c. Add lifecycle helper methods
 
 Add these methods to `ElegooStreamCamera`:
 
@@ -203,7 +203,7 @@ Add these methods to `ElegooStreamCamera`:
             # Don't clear flag — video may still be enabled on printer
 ```
 
-#### 2d. Refactor `_get_stream_url()` to read cached URL
+### 2d. Refactor `_get_stream_url()` to read cached URL
 
 Replace the existing `_get_stream_url()` method in `ElegooStreamCamera`:
 
@@ -250,7 +250,7 @@ Replace the existing `_get_stream_url()` method in `ElegooStreamCamera`:
 
 ---
 
-### Task 3: Update stream methods with ref-counting and idle watchdog
+## Task 3: Update stream methods with ref-counting and idle watchdog
 
 **Context:**
 This task wires up the lifecycle helpers into all three stream entry points (`handle_async_mjpeg_stream`, `stream_source`, `async_camera_image`), adds the idle watchdog for native streams, and implements cleanup on entity removal. This is the core of the fix — ensuring the printer video is enabled only when viewers are active and disabled when they disconnect.
@@ -260,7 +260,7 @@ This task wires up the lifecycle helpers into all three stream entry points (`ha
 
 **What to implement:**
 
-#### 3a. Replace `handle_async_mjpeg_stream()` with ref-counted version
+### 3a. Replace `handle_async_mjpeg_stream()` with ref-counted version
 
 Replace the existing `handle_async_mjpeg_stream()` in `ElegooStreamCamera`:
 
@@ -311,7 +311,7 @@ Replace the existing `handle_async_mjpeg_stream()` in `ElegooStreamCamera`:
                 await self._disable_stream()
 ```
 
-#### 3b. Replace `stream_source()` with native tracking version
+### 3b. Replace `stream_source()` with native tracking version
 
 Replace the existing `stream_source()` in `ElegooStreamCamera`:
 
@@ -335,7 +335,7 @@ Replace the existing `stream_source()` in `ElegooStreamCamera`:
 
 Note: `_native_stream_active` is set only after confirming the URL is valid (non-None). This prevents the flag from being stuck True when the stream is unavailable.
 
-#### 3c. Replace `async_camera_image()` with lifecycle-covered version
+### 3c. Replace `async_camera_image()` with lifecycle-covered version
 
 Replace the existing `async_camera_image()` in `ElegooStreamCamera`:
 
@@ -381,7 +381,7 @@ Replace the existing `async_camera_image()` in `ElegooStreamCamera`:
 
 Note: `_transient_viewers` is incremented BEFORE any await to prevent race conditions with other viewers' disable logic.
 
-#### 3d. Add idle watchdog with `async_added_to_hass`
+### 3d. Add idle watchdog with `async_added_to_hass`
 
 Add these methods to `ElegooStreamCamera`:
 
@@ -425,7 +425,7 @@ Add these methods to `ElegooStreamCamera`:
                 LOGGER.exception("Idle watchdog error for %s", self.entity_id)
 ```
 
-#### 3e. Add `async_will_remove_from_hass()` for cleanup
+### 3e. Add `async_will_remove_from_hass()` for cleanup
 
 Add this method to `ElegooStreamCamera`:
 
@@ -490,7 +490,7 @@ Add this method to `ElegooStreamCamera`:
 
 ---
 
-### Task 4: Unit tests for `ElegooCameraMjpeg.close()`
+## Task 4: Unit tests for `ElegooCameraMjpeg.close()`
 
 **Context:**
 Verify the graceful shutdown sequence works correctly: `b"q"` → SIGTERM → SIGKILL escalation, and that edge cases (closed stdin, already-dead process) are handled without exceptions.
@@ -646,7 +646,7 @@ class TestElegooCameraMjpegClose:
 
 ---
 
-### Task 5: Verification and final lint
+## Task 5: Verification and final lint
 
 **Context:**
 Final verification pass to ensure all changes work together, code quality checks pass, and no regressions were introduced.

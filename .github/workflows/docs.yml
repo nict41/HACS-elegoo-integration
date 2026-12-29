@@ -1,0 +1,15 @@
+name: Docs
+
+# Checks links, images, headings and code examples in the documentation. The
+# rules are shared, and live in nict41/nict41-s-HA-Apps.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    uses: nict41/nict41-s-HA-Apps/.github/workflows/docs.yml@main

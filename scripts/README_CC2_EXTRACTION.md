@@ -77,12 +77,14 @@ cc2_extractions/cc2_raw_extraction_20250102_143052.jsonl
 Each line is a complete JSON object. There are two types of entries:
 
 **Discovery entries:**
+
 ```json
 {"timestamp": "2025-01-02T14:30:50.000000", "direction": "discovery", "source_address": "192.168.1.100:3000", "raw_response": "..."}
 ```
 
 **WebSocket message entries:**
-```json
+
+```jsonc
 {"timestamp": "2025-01-02T14:30:52.123456", "direction": "send", "message": {...}}
 {"timestamp": "2025-01-02T14:30:52.456789", "direction": "recv", "message": {...}}
 {"timestamp": "2025-01-02T14:30:53.789012", "direction": "recv", "message": {...}}
