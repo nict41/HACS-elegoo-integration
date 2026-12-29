@@ -4,7 +4,7 @@ This guide covers setting up a development environment to contribute to or test 
 
 ## Prerequisites
 
-- **Python 3.13+**
+- **Python 3.14.2+**. `uv` downloads it if you don't have it.
 - **Git**
 - **uv** (Python package manager) - [Installation instructions](https://docs.astral.sh/uv/getting-started/installation/)
 
@@ -44,7 +44,7 @@ make start   # Start Home Assistant dev server
 
 Windows requires some additional setup due to native dependencies.
 
-#### Step 1: Install Python 3.13+
+#### Step 1: Install Python 3.14
 
 Download and install from [python.org](https://www.python.org/downloads/). During installation, check **"Add Python to PATH"**.
 
@@ -119,7 +119,7 @@ If you have Docker and VS Code, this is the easiest option as it handles all dep
 4. Wait for the container to build and `make setup` to complete
 
 The dev container automatically:
-- Installs Python 3.13 and all dependencies
+- Installs Python 3.14 and all dependencies
 - Installs required system packages (ffmpeg, libturbojpeg, libpcap)
 - Forwards ports 8123, 3000, 3030, 3031
 
@@ -131,6 +131,10 @@ The dev container automatically:
 | `make start` | Start Home Assistant dev server (http://localhost:8123) |
 | `make debug` | Run the printer debug script |
 | `make test` | Run the test suite |
+| `make test-server` | Simulate a WebSocket (SDCP) printer |
+| `make test-mqtt-printer` | Simulate an MQTT (SDCP) printer |
+| `make test-cc2-printer` | Simulate a Centauri Carbon 2 |
+| `make extract` | [Collect diagnostic data](scripts/README.md#collecting-data-from-a-printer) from an SDCP printer |
 | `make lint` | Check code style |
 | `make format` | Auto-format code |
 | `make fix` | Auto-fix linting issues |
@@ -155,29 +159,20 @@ The script will:
 
 ## Alternative: MQTT Explorer
 
-If you can't set up the full development environment but want to help debug printer communication, you can capture raw MQTT messages:
+If you can't set up the full development environment but want to help debug a **Centauri Carbon 2**, you can capture its raw MQTT messages. The Centauri Carbon has no MQTT broker: it uses SDCP over a WebSocket on port 3030.
 
 1. Download [MQTT Explorer](https://mqtt-explorer.com/)
 2. Connect to your printer:
    - **Host:** Your printer's IP address
    - **Port:** 1883
-   - **Username/Password:** See table below
+   - **Username:** `elegoo`
+   - **Password:** the printer's access code, or `123456` if it has none
 3. Subscribe to `elegoo/#` to see all topics
-4. Share screenshots or exports of the messages you see
+4. Share screenshots or exports of the messages you see. Remove your printer's serial number and any private file names first.
 
-### MQTT Credentials by Printer Model
-
-| Printer | Username | Password |
-|---------|----------|----------|
-| **CC1** (Centauri Carbon 1) | `bblp` | (empty or access code) |
-| **CC2** (Centauri Carbon 2) | `admin` | Check Elegoo Slicer logs* |
-
-*CC2 generates a unique password. To find it:
-1. Open Elegoo Slicer and connect to your CC2
-2. Check the slicer's log files for MQTT credentials
-3. The password is typically a numeric string (e.g., `20250604`)
-
-> **Note:** CC2 connections may drop after a short time. This is expected behavior we're still investigating.
+The printer allows about four clients at once, so close the slicer if you can't connect.
+`cc2_mqtt_debug.py` [records the same messages](scripts/README.md#centauri-carbon-2) for you, and the
+[protocol documentation](docs/CC2_PROTOCOL.md) explains them.
 
 ## Project Structure
 
@@ -187,9 +182,12 @@ HACS-elegoo-integration/
 │   ├── sdcp/                           # SDCP protocol implementation
 │   ├── mqtt/                           # MQTT client/server
 │   ├── websocket/                      # WebSocket client
-│   └── cc2/                            # Centauri Carbon 2 support
+│   ├── cc2/                            # Centauri Carbon 2 support
+│   ├── spool*.py                       # Canvas spool tracking (this fork)
+│   └── tests/                          # Tests; sdcp/, cc2/ and websocket/ have their own
 ├── config/                             # Home Assistant dev config
-├── tests/                              # Test suite
+├── docs/                               # Guides, protocol notes and plans
+├── scripts/                            # Simulated printers and data extraction
 ├── debug.py                            # Printer debug script
 └── Makefile                            # Development commands
 ```
