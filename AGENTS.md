@@ -2,7 +2,7 @@
 
 ## Project
 - **Name:** Elegoo Printer Home Assistant Integration
-- **Type:** Home Assistant Custom Component
+- **Type:** Home Assistant custom integration, a fork of [danielcherubini/elegoo-homeassistant](https://github.com/danielcherubini/elegoo-homeassistant)
 - **Language:** Python
 - **Location:** `custom_components/elegoo_printer/`
 
@@ -34,7 +34,10 @@ The release is automated via `.github/workflows/release.yml`, which validates, t
 
 Use semver: bump `major`, `minor`, or `patch` per the change scope.
 
-### 3. Validate
+### 3. Update the changelog
+Move the entries under **Unreleased** in `CHANGELOG.md` to a new `## [x.y.z] - YYYY-MM-DD` heading. The release notes start with that section.
+
+### 4. Validate
 All three must pass before committing:
 ```bash
 make format   # ruff format
@@ -42,20 +45,15 @@ make lint     # ruff check
 make test     # pytest
 ```
 
-### 4. Publish
-1. Commit the bump: `chore: bump version to vX.Y.Z` (include the `uv.lock` change)
-2. Push to `main` only — **do not push a tag** (see Recovery below)
-3. The `release.yml` workflow triggers automatically, validates versions match, re-runs lint + tests, generates release notes, and creates both the `vX.Y.Z` tag and the GitHub Release
+### 5. Publish
+1. Commit the bump on a branch: `chore: bump version to vX.Y.Z` (include the `uv.lock` change)
+2. Open a pull request and merge it once the checks pass — **do not push a tag** (see Recovery below)
+3. The `release.yml` workflow triggers automatically, validates versions match, re-runs lint + tests, builds the release notes (this version's changelog section, then the list of pull requests), and creates both the `vX.Y.Z` tag and the GitHub Release
 
-### 5. Curate the release notes (after the release is created)
-Once the workflow has created the release, the notes are a flat PR list. **Update them immediately after the release is created** by replacing them with a curated, user-facing summary:
-- Group by impact: Features / Fixes / Documentation / Migration
-- Explain the *why*, not just the *what* — users care about outcomes
-- **Thank everyone who reported issues and helped** — name the issue reporters (each fix usually exists because someone filed a good report) and any new contributors. Say specifically what each person's contribution was (e.g. "the report that made the fix possible", "the diagnosis", "the concrete criteria that shaped the default"). Per person, tied to the issue number.
-- Cover every issue handled in the cycle, not just the ones with code changes (e.g. one closed pending logs, one closed as not planned) so reporters see their report was acted on
-- Use `gh release edit vX.Y.Z --notes-file <notes.md>`
+### 6. Check the release notes
+Read the published notes. If a fix came from someone's report, add a line that thanks them and links the issue: `gh release edit vX.Y.Z --notes-file <notes.md>`.
 
-### 6. Verify
+### 7. Verify
 ```bash
 git ls-remote --tags origin | grep "vX.Y.Z"   # tag on remote
 gh release view vX.Y.Z                       # release page with notes
@@ -75,7 +73,9 @@ The workflow will then create the tag + release together. The version-bump commi
 - `.venv/`: Python virtual environment
 - `config/`: Local HA config for testing
 - `custom_components/elegoo_printer/`: Core component
-- `tests/`: Unit/integration tests
+- `custom_components/elegoo_printer/tests/`: Tests; `sdcp/`, `cc2/` and `websocket/` have their own `tests/` folders
+- `docs/`: Guides, protocol notes, plans and specs
+- `scripts/`: Simulated printers and data collection
 - `blueprints/`: HA automation blueprints
 
 ## Logging

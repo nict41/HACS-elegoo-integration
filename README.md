@@ -35,7 +35,8 @@ status, camera, print thumbnails, temperatures, speeds and print controls.
 - **Sensors** for status, progress, layers, times, temperatures and fans
 - **Live camera** and a thumbnail of the current print
 - **Controls** to pause, resume and stop prints, and to set temperatures and speeds
-- **Canvas spool tracking** that estimates the filament left in each tray (this fork)
+- **Canvas spool tracking** that estimates the filament left in each tray (this
+  fork; a Centauri Carbon also needs the [G-code proxy](#filament-use-per-slot-and-spoolman))
 - **Local proxy server**, optional, for printers that limit connections
 - **Automation blueprint** for print progress notifications
 
@@ -123,7 +124,7 @@ and height.
 available between prints and report `unknown` when there is no job, so a finished
 print doesn't disrupt automations or history.
 
-**Spool tracking (printers with a Canvas).** Each tray has a remaining-filament
+**Spool tracking (printers with a Canvas).** Each A1–A4 tray has a remaining-filament
 sensor and a **New Spool** button, with settings for the weight of a new spool and
 a usage correction. See [Canvas spool tracking](docs/SPOOL_TRACKING.md).
 
@@ -164,8 +165,8 @@ has more detail.
 
 ### Filament use per slot, and Spoolman
 
-Printers report only the total filament used. The amount from each Canvas slot
-exists only in the G-code file, which can't be read back from the printer.
+Printers report at most the total filament a print uses. The amount from each
+Canvas slot exists only in the G-code file, which this integration doesn't read.
 
 [elegoo-printer-proxy](https://github.com/lantern-eight/elegoo-printer-proxy) sits
 between ElegooSlicer and the printer and reads each file as it is uploaded. Enter
@@ -230,7 +231,8 @@ upstream.
 ### Canvas spool tracking
 
 Estimates the grams left on each spool with any slicer, including after stopped
-prints and automatic refills. It needs neither Spoolman nor the G-code proxy. See
+prints and automatic refills. It doesn't need Spoolman. The CC2 works on its own; a
+Centauri Carbon also needs the G-code proxy, as it doesn't report a file's weight. See
 [Canvas spool tracking](docs/SPOOL_TRACKING.md).
 
 ## Support and contributing

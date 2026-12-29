@@ -1,28 +1,52 @@
 # Canvas spool tracking
 
-Estimates how much filament is left on the spool in each Canvas tray. Printers
-with a Canvas get these entities automatically:
+Estimates how much filament is left on the spool in each Canvas tray.
+
+## Contents
+
+- [Requirements](#requirements)
+- [Entities](#entities)
+- [How usage is worked out](#how-usage-is-worked-out)
+- [Spool changes](#spool-changes)
+- [Setting a spool from its weight](#setting-a-spool-from-its-weight)
+- [Calibrating the usage factor](#calibrating-the-usage-factor)
+- [Events](#events)
+- [Troubleshooting](#troubleshooting)
+- [Data](#data)
+
+## Requirements
+
+| Printer | What it needs |
+|---|---|
+| Centauri Carbon 2 | Nothing more. The printer reports each file's planned weight. |
+| Centauri Carbon | **Canvas/AMS installed** turned on in the integration's options, and [elegoo-printer-proxy](https://github.com/lantern-eight/elegoo-printer-proxy) set as the **GCode proxy URL**. This printer doesn't report a file's weight, so without the proxy the entities appear but no usage is subtracted. |
+
+## Entities
 
 | Entity | What it is |
 |---|---|
 | `sensor.<printer>_a1_remaining` … `a4_remaining` | Grams left on the spool. `unknown` until the spool is set or a new spool is loaded. |
 | `button.<printer>_a1_new_spool` … `a4_new_spool` | Resets the tray to the New Spool Weight. |
-| `number.<printer>_new_spool_weight` | Grams assumed for a new spool (default 1000). |
-| `number.<printer>_filament_usage_factor` | Scales the slicer's grams (default 1.00). |
+| `number.<printer>_new_spool_weight` | Grams assumed for a new spool (100–5000, default 1000). |
+| `number.<printer>_filament_usage_factor` | Scales the slicer's grams (0.50–1.50, default 1.00). |
 
 ## How usage is worked out
 
 The printer does not report spool weight, so the remaining amount is the
 starting amount minus what each print uses. While a print runs, the tracker
-takes the file's planned grams (from the printer's file details) times the rise
+takes the file's planned grams (from the printer's file details, or from the
+proxy on a Centauri Carbon) times the rise
 in percent complete, and charges it to the tray that is feeding at that moment.
 
 - **Completed print:** charged its full planned grams.
 - **Stopped print:** charged only for how far it got.
 - **Auto-refill:** when a tray runs out and the printer switches trays, each
   tray pays for its own share.
-- **Any slicer:** the grams come from the printer, not from the slicer that
-  sent the file.
+- **Any slicer:** on a Centauri Carbon 2 the grams come from the printer, so it
+  doesn't matter which slicer sent the file.
+- **Home Assistant not running:** progress made while it was off is charged to the
+  tray feeding when it comes back. A print that starts and finishes while it is off
+  isn't counted.
 
 The printer's percent complete follows the G-code's extrusion closely: checked
 against the G-code at three run-out points, it was within one percent each
@@ -63,11 +87,42 @@ When a spool that started at a known weight runs out, compare
 out at 1100 g used means the slicer's grams run about 10% high: set the usage
 factor to 1000 / 1100 = 0.91.
 
+## Events
+
+Use these in automations. `tray` is 1–4, for A1–A4.
+
+| Event | Data | Fires when |
+|---|---|---|
+| `elegoo_printer_spool_loaded` | `tray`, `assumed_grams` | A spool goes into an empty tray |
+| `elegoo_printer_spool_ran_out` | `tray`, `estimated_used` | A tray empties during a print |
+| `elegoo_printer_spool_empty_report` | `tray`, `count` | The feeding tray briefly reads empty mid-print. `count` is for the current print, and is also the `empty_reports` attribute. |
+
+For example, to be told on your phone when a spool runs out:
+
+```yaml
+alias: Spool ran out
+triggers:
+  - trigger: event
+    event_type: elegoo_printer_spool_ran_out
+actions:
+  - action: notify.notify
+    data:
+      message: "Canvas tray A{{ trigger.event.data.tray }} has run out."
+```
+
+## Troubleshooting
+
+- **Remaining shows `unknown`:** the tracker doesn't know what is on the spool yet.
+  Press **New Spool**, or [set its weight](#setting-a-spool-from-its-weight).
+- **The amount never goes down:** on a Centauri Carbon, check that the proxy is set up
+  and that the slicer uploads through it. The `last_print_used` attribute shows what the
+  last print was charged.
+- **A part-used spool shows as full:** a spool put into an empty tray is assumed to be
+  new. Set its weight.
+- **`empty_reports` keeps rising:** the filament may be snagging on its way to the
+  printer.
+
 ## Data
 
-Saved in `.storage/elegoo_printer.<entry_id>.spools`, so it survives restarts.
-The `elegoo_printer_spool_loaded` and
-`elegoo_printer_spool_ran_out` events fire on those changes, for automations.
-`elegoo_printer_spool_empty_report` (`tray`, `count`) fires when the feeding tray
-briefly reads empty mid-print. The count is for the current print and is also the
-`empty_reports` attribute.
+Saved in Home Assistant's `.storage/elegoo_printer.<entry_id>.spools`, so it survives
+restarts and is part of Home Assistant backups.

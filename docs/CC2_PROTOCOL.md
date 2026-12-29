@@ -2,7 +2,7 @@
 
 > Community documentation for Elegoo CC2 printer protocols
 
-This document is the authoritative reference for the Elegoo Centauri Carbon 2 (CC2) communication protocol. It is intended for developers building integrations, tools, or applications that communicate with CC2-based FDM printers.
+This is an unofficial description of the Elegoo Centauri Carbon 2 (CC2) communication protocol. It is not written or endorsed by Elegoo. It is intended for developers building integrations, tools, or applications that communicate with CC2-based FDM printers.
 
 **Sources**: Derived from analysis of the [elegoo-link](https://github.com/ELEGOO-3D/elegoo-link) open-source SDK (v1.3.6), packet captures of ElegooSlicer traffic, port scanning and endpoint probing of stock firmware, and community reverse engineering efforts.
 
@@ -89,7 +89,7 @@ Unlike traditional printer protocols where a central server (like OctoPrint) man
 
 ### Important: LAN-Only Mode Required
 
-**This integration currently supports LAN-only mode connections only.**
+**This integration supports LAN-only mode only.**
 
 CC2 printers have two network modes:
 - **LAN-Only Mode** (`lan_status: 1`) - ✅ **Supported** - Direct local MQTT connection
@@ -1239,6 +1239,11 @@ class StatusManager:
 
 > **Note on `/system/info`:** The elegoo-link SDK (v1.3.6) attempts `GET /system/info?X-Token=...` to retrieve the printer's serial number when it isn't already known. On current stock firmware this returns 404, and the SDK falls back to using the serial number obtained from UDP discovery. This suggests the endpoint may be added to stock firmware in a future update, or it may only exist on OpenCentauri. The SDK handles the 404 gracefully.
 
+> **Later finding:** the [elegoo-printer-proxy](https://github.com/lantern-eight/elegoo-printer-proxy) project
+> reports that the CC2 does serve stored files at `GET /download` on **port 80** of stock firmware. That
+> contradicts the 404 results below, and we haven't tested it. Treat this document's statements that G-code
+> can't be downloaded from stock firmware as unconfirmed.
+
 ### Stock Firmware Capabilities Summary
 
 Based on port scanning, HTTP endpoint probing, and MQTT protocol testing on stock firmware:
@@ -2291,24 +2296,24 @@ def get_firmware_version(attrs):
 | **Discovery** | | |
 | Port | 3000 | 52700 |
 | Message | `M99999` | `{"id":0,"method":7000}` |
-| Protocol | TCP | UDP |
+| Protocol | UDP | UDP |
 | **Communication** | | |
-| Transport | WebSocket | MQTT |
-| Broker Location | External (HA) | **On Printer** |
-| Home Assistant Role | MQTT Broker (server) | **MQTT Client (connects to printer)** |
+| Transport | SDCP over WebSocket (port 3030) | MQTT (port 1883) |
+| Broker Location | None | **On Printer** |
+| Home Assistant Role | WebSocket client | **MQTT client** |
 | **Authentication** | | |
 | Registration | Not required | **Required** |
 | Password | None | `123456` or access code |
 | **Connection** | | |
 | Heartbeat | Not required | **Every 10s** |
-| Max Clients | Unlimited | **~4** |
+| Max Clients | ~4 | **~4** |
 | Timeout | None | **65 seconds** |
 | **Status** | | |
 | Update Type | Full | **Delta** |
-| Message Format | Proprietary | JSON |
+| Message Format | JSON (SDCP) | JSON |
 | **Features** | | |
-| Canvas/AMS | No | Yes |
-| Video Stream | Varies | MJPEG on :8080 |
+| Canvas/AMS | Optional | Yes |
+| Video Stream | MJPEG on :3031 | MJPEG on :8080 |
 
 ---
 
@@ -2449,7 +2454,7 @@ Use this checklist when implementing CC2 support:
 |------|------------|
 | **AMS** | Automatic Material System (multi-filament) |
 | **Canvas** | Elegoo's AMS product name |
-| **CC1** | Centauri Carbon (first generation protocol) |
+| **CC1** | Centauri Carbon (uses SDCP) |
 | **CC2** | Centauri Carbon 2 (this protocol) |
 | **Delta Update** | Status message containing only changed fields |
 | **elegoo-link** | Elegoo's official network communication library |
@@ -2459,7 +2464,7 @@ Use this checklist when implementing CC2 support:
 | **OTA** | Over-The-Air (firmware update) |
 | **PID** | Proportional-Integral-Derivative (temperature control) |
 | **PWM** | Pulse Width Modulation (fan speed control) |
-| **SDCP** | Elegoo's resin printer protocol |
+| **SDCP** | Elegoo's protocol for resin printers and the Centauri Carbon |
 | **Serial Number (SN)** | Unique printer identifier used in topics |
 | **Sub-status** | Detailed state within main status |
 | **Token** | Access code for authentication |
@@ -2781,6 +2786,12 @@ queued G-code.
 
 ## Changelog
 
+### 2026-12-29 - Corrections
+
+- **Fixed the CC1 comparison table**: the CC1 uses SDCP over a WebSocket, with UDP discovery and
+  no MQTT broker, and can have a Canvas.
+- **Noted a conflicting finding** about downloading G-code from stock firmware.
+
 ### 2026-07-04 - Open Source Cross-Reference Validation
 
 Systematic cross-reference of CC2_PROTOCOL.md against the
@@ -2885,4 +2896,4 @@ open-source firmware source code. Key changes:
 
 ---
 
-*Last updated: 2026-07-04*
+*Last updated: 2026-12-29*

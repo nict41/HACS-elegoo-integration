@@ -31,6 +31,14 @@ The proxy and filename methods also need:
 In the examples, **CC1** means the Centauri Carbon and **CC2** the Centauri Carbon 2.
 Replace the entity IDs with your own.
 
+## Contents
+
+- [Automated per-slot tracking](#automated-per-slot-tracking) (Centauri Carbon and Centauri Carbon 2)
+- [Filename workaround](#centauri-carbon--stock-firmware-filename-workaround-no-proxy-single-filament-print) (Centauri Carbon, stock firmware)
+- [OpenCentauri firmware](#centauri-carbon-with-opencentauri-firmware) (Centauri Carbon)
+- [Dashboard display](#dashboard-display)
+- [Troubleshooting](#troubleshooting)
+
 ---
 
 ## Automated per-slot tracking
@@ -84,7 +92,8 @@ The integration exposes this data as sensors when the proxy URL is configured (*
 * `sensor.centauri_carbon_2_total_filament_changes` — number of
   filament changes in the print
 
-**Canvas sensors** (always created for CC2, enhanced by proxy data when available):
+**Canvas sensors** (created for a CC2, and for a CC1 with **Canvas/AMS installed**
+turned on; enhanced by proxy data when available):
 * `sensor.centauri_carbon_2_a1_name` through `a4_name` — filament
   preset name (proxy names take priority, falls back to MQTT file
   detail, then Canvas tray data)
@@ -101,6 +110,8 @@ The integration exposes this data as sensors when the proxy URL is configured (*
 ### Prerequisites
 
 * [elegoo-printer-proxy](https://github.com/lantern-eight/elegoo-printer-proxy) running and configured
+* Home Assistant 2025.3 or later, for the shared script: earlier versions don't carry the
+  running total from one spool to the next
 * Proxy URL configured in the integration options
 * Spoolman filament names matching ElegooSlicer filament preset names
 * The following `rest_command` added to your `configuration.yaml` (reload or restart HA after adding):
@@ -558,11 +569,11 @@ actions:
 
 ## Centauri Carbon with OpenCentauri Firmware
 
-The Total Filament Used sensor is available on the Centauri Carbon with the [OpenCentauri](https://docs.opencentauri.cc/patched-firmware/) firmware (and on the stock Centauri Carbon 2 firmware). This enables live tracking — usage is pushed to Spoolman every 100mm of extruded filament during a print.
+With the [OpenCentauri](https://docs.opencentauri.cc/patched-firmware/) firmware, the Centauri Carbon has a **Total Extrusion** sensor. No other printer or firmware has it. This enables live tracking — usage is pushed to Spoolman every 100mm of extruded filament during a print.
 
-When using the Centauri Carbon, install OpenCentauri firmware first. Only the patched version is required. If you already had this integration installed before installing OpenCentauri, remove and re-add your printer so the Total Filament Used sensor is made available.
+When using the Centauri Carbon, install OpenCentauri firmware first. Only the patched version is required. If you already had this integration installed before installing OpenCentauri, remove and re-add your printer so that the Total Extrusion sensor appears.
 
-> **Note:** The automations below use manual spool ID selection. They have not been tested with the Centauri Carbon 2 and filament change is not automated. For the CC2, consider using the [automated per-slot tracking](#automated-per-slot-tracking) instead.
+> **Note:** The automations below use manual spool ID selection. Filament changes are not automated. They don't work with the Centauri Carbon 2, which has no Total Extrusion sensor; use [automated per-slot tracking](#automated-per-slot-tracking) for that.
 
 ### Required helpers
 
@@ -892,4 +903,18 @@ The result:
 
 <img width="583" height="350" alt="A dashboard list of spools, each with its name, remaining grams and a bar showing how much has been used" src="https://github.com/user-attachments/assets/1a1f181b-2eaf-49f8-8fb1-375943306fae" />
 
-The Spoolman integration's documentation has another [display example](https://github.com/Disane87/spoolman-homeassistant?tab=readme-ov-file#spool-display-example)
+The Spoolman integration's documentation has another [display example](https://github.com/Disane87/spoolman-homeassistant?tab=readme-ov-file#spool-display-example).
+
+---
+
+## Troubleshooting
+
+- **"No matching spool":** the filament name in Spoolman must match the slicer's preset
+  name exactly, including capitals and spaces, and the spool must not be archived.
+- **"No cached slot data", or nothing is deducted:** the slicer probably uploaded straight
+  to the printer. Check that it is set up with the proxy's address, then look at the
+  `A1 Grams` to `A4 Grams` sensors while printing. They should not be `unknown`.
+- **The per-slot sensors don't exist:** set the **GCode proxy URL** in the integration's
+  options.
+- **A stopped print isn't deducted:** the automations here run only when a print completes,
+  except those for OpenCentauri. Adjust the spool in Spoolman yourself.
